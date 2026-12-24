@@ -1,11 +1,11 @@
-# FingerprintUnlock
+# RidgeKey
 
-Unlock a Windows laptop with a **Mantra MFS100** fingerprint scanner.
+**RidgeKey** — unlock your Windows laptop with a fingerprint on a **Mantra MFS100** scanner.
 
 ## Status
 
 - [x] Project folder + git repo
-- [ ] Phase 1: Fingerprint Lock app (tray icon + global hotkey, full-screen lock overlay, DPAPI-protected template)
+- [ ] Phase 1: RidgeKey Lock app (tray icon + global hotkey, full-screen lock overlay, DPAPI-protected template)
 - [ ] Phase 2: Windows lock-screen integration (Credential Provider + local verification service)
 
 ## Target device
