@@ -4,7 +4,9 @@
 > and single-instance behaviour verified on hardware (see
 > [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md)). Accuracy calibration (M2) was
 > skipped by owner decision on 2026-12-24 (`1400` remains untuned). Pending: scanner replug test
-> and remaining Phase 1 test cases. Phase 2 not started. Last updated: 2026-12-24.
+> and remaining Phase 1 test cases. Phase 2 started before those were closed (owner decision):
+> M6 `RidgeKey.Service` is built and unit-tested (console host only; not installed, and the
+> enroll/verify-over-IPC hardware smoke test is still open). Last updated: 2026-12-24.
 
 ## 1. Goal
 
@@ -55,6 +57,10 @@ weakening normal Windows sign-in.
 | M8 | Install + recovery | Scripts install/uninstall cleanly; Safe Mode recovery verified | M7 |
 | M9 | Phase 2 release | Phase 2 test plan passes on this laptop; docs updated | M8 |
 
+M6 status (2026-12-24): code and 54 unit/pipe tests done (ADR-008 to ADR-011). Open: hardware
+smoke test of enroll and verify over the pipe with the console host
+([DEV-SETUP.md](DEV-SETUP.md) §6). The service is not installed or registered on the laptop.
+
 ## 5. Work Breakdown
 
 ### Phase 1
@@ -83,7 +89,9 @@ weakening normal Windows sign-in.
 
 ### Phase 2
 6. **Service (M6)** — Windows service, x86 host for SDK, named pipe with SYSTEM-only ACL,
-   request/response protocol, rate limiting.
+   request/response protocol, rate limiting. Built as `src/RidgeKey.Service` with tests in
+   `tests/RidgeKey.Service.Tests`; protocol in ADR-008, logon store in ADR-009, console host in
+   ADR-010, lockout in ADR-011. Not installed or registered (that is M8).
 7. **Credential provider (M7)** — C++ COM DLL implementing `ICredentialProvider` and
    `ICredentialProviderCredential`; based on the Microsoft V2 sample; calls the service,
    serializes `KERB_INTERACTIVE_UNLOCK_LOGON`.
