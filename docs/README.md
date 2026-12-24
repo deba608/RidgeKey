@@ -1,7 +1,13 @@
 # RidgeKey Documentation
 
+<p align="center">
+  <img src="../assets/ridgekey-logo.png" alt="RidgeKey logo: cyan fingerprint on a deep navy rounded tile" width="96" height="96">
+</p>
+
 Planning and design documents for RidgeKey. Hardware facts, installed software and the SDK
-surface live in [../PROJECT.md](../PROJECT.md); these documents build on it.
+surface live in [../PROJECT.md](../PROJECT.md); these documents build on it. The Phase 1
+UI/UX guide — logo usage, design principles, screens, states, and copy — lives in
+[../README.md](../README.md).
 
 | Document | Purpose |
 |---|---|
