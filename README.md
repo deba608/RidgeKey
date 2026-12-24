@@ -1,0 +1,24 @@
+# FingerprintUnlock
+
+Unlock a Windows laptop with a **Mantra MFS100** fingerprint scanner.
+
+## Status
+
+- [x] Project folder + git repo
+- [ ] Phase 1: Fingerprint Lock app (tray icon + global hotkey, full-screen lock overlay, DPAPI-protected template)
+- [ ] Phase 2: Windows lock-screen integration (Credential Provider + local verification service)
+
+## Target device
+
+| Field | Value |
+|---|---|
+| Model | Mantra MFS100 |
+| Hardware ID | `USB\VID_2C0F&PID_1005` |
+| Driver | MFS100 2.2.5.18 (`MYUSB`) |
+| SDK | `MANTRA.MFS100.dll` 9.0.2.5 (x86, .NET Framework 4.8) |
+| RD Service | Mantra RD Service 1.0.8 (service `MantraAVDM`) |
+
+## Notes
+
+- Biometric templates and credentials are stored only on the local machine and are excluded from git.
+- Windows lock-screen integration is opt-in; the normal password sign-in remains available as fallback.
