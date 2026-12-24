@@ -7,7 +7,7 @@
     <Prefer32Bit>true</Prefer32Bit>
     <AssemblyName>RidgeKey</AssemblyName>
     <RootNamespace>RidgeKey</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <ApplicationIcon>Assets\ridgekey.ico</ApplicationIcon>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>

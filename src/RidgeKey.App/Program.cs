@@ -35,7 +35,7 @@ namespace RidgeKey.App
                 try
                 {
                     AppPaths.EnsureCreated();
-                    Log.Info("RidgeKey starting (v0.1.0).");
+                    Log.Info("RidgeKey starting (v0.2.0).");
                 }
                 catch
                 {

@@ -7,7 +7,7 @@
     <Prefer32Bit>true</Prefer32Bit>
     <AssemblyName>RidgeKey.Calibrate</AssemblyName>
     <RootNamespace>RidgeKey.Calibrate</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <MantraSdkDir Condition="'$(MantraSdkDir)' == ''">C:\Program Files\Mantra\MFS100\Driver\MFS100Test</MantraSdkDir>
   </PropertyGroup>
 

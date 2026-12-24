@@ -6,7 +6,7 @@
     <Prefer32Bit>true</Prefer32Bit>
     <AssemblyName>RidgeKey.Core</AssemblyName>
     <RootNamespace>RidgeKey.Core</RootNamespace>
-    <Version>0.1.0</Version>
+    <Version>0.2.0</Version>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
     <DebugType>portable</DebugType>
     <MantraSdkDir Condition="'$(MantraSdkDir)' == ''">C:\Program Files\Mantra\MFS100\Driver\MFS100Test</MantraSdkDir>
