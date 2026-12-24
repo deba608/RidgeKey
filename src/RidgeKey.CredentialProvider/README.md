@@ -14,14 +14,22 @@ Install **Desktop development with C++** in Visual Studio Installer with:
 - MSVC **x64/x86** build tools
 - **Windows 11 SDK** (provides `credentialprovider.h`, `ntsecapi.h`, etc.)
 
-> On VS Build Tools 18 (`MSVC 14.51`), pass `/p:PlatformToolset=v145` (or adjust `PlatformToolset`
-> in `RidgeKey.CredentialProvider.vcxproj`) if `v143` is not installed.
+The project uses the default toolset of the installed Visual Studio.
 
 ## Build
 
 ```powershell
 msbuild src\RidgeKey.CredentialProvider\RidgeKey.CredentialProvider.vcxproj /p:Configuration=Release /p:Platform=x64
 ```
+
+## Test
+
+```powershell
+.\scripts\test-provider.ps1
+```
+
+Builds with MinGW-w64 g++ (MSYS2 UCRT64) and runs the provider against a fake LogonUI and a fake
+service. It needs no administrator rights and registers nothing. Do not install the DLL it builds.
 
 ## Install / Register (via M8 scripts)
 

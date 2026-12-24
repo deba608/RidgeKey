@@ -32,6 +32,7 @@
 | T10 | Credential provider crash / hang blocks sign-in | 2 | Password provider stays enabled; timeouts; Safe Mode recovery | Low |
 | T11 | Malicious DLL replaces provider | 2 | Install to `C:\Program Files\RidgeKey\` (admin-only write); optionally sign the DLL | Low |
 | T12 | Secrets leak via logs, crash dumps, or git | all | Logging rules; `.gitignore`; zero password buffers; disable full dumps for the service | Low |
+| T13 | Another process creates the verify pipe first and poses as the service | 2 | The provider checks that the server is the running `RidgeKeyService` and connects at identification level (ADR-013) | Low |
 
 ## 4. Controls Checklist
 

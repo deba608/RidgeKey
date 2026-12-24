@@ -1,20 +1,15 @@
 #include <windows.h>
-#include <initguid.h>
-#include <propkey.h>
 #include <new>
 
 #include "guids.h"
 #include "ClassFactory.h"
-#include "Logger.h"
 
 namespace ridgekey {
 LONG g_dllRefCount = 0;
-HINSTANCE g_hInstance = nullptr;
 } // namespace ridgekey
 
 BOOL APIENTRY DllMain(HINSTANCE hInstance, DWORD dwReason, LPVOID) {
     if (dwReason == DLL_PROCESS_ATTACH) {
-        ridgekey::g_hInstance = hInstance;
         DisableThreadLibraryCalls(hInstance);
     }
     return TRUE;

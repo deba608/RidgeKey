@@ -19,6 +19,7 @@ UI/UX guide — logo usage, design principles, screens, states, and copy — liv
 | [SECURITY.md](SECURITY.md) | Threat model, security controls, known limitations |
 | [TEST-PLAN.md](TEST-PLAN.md) | Test strategy, test cases, acceptance criteria |
 | [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md) | Current Phase 1 pass/pending record (no biometric data) |
+| [RECOVERY.md](RECOVERY.md) | Phase 2 uninstall and Safe Mode recovery |
 | [RISKS.md](RISKS.md) | Risk register with mitigations |
 | [DEV-SETUP.md](DEV-SETUP.md) | Developer environment setup and build/run steps |
 | [DECISIONS.md](DECISIONS.md) | Architecture decision records (ADRs) and open questions |
