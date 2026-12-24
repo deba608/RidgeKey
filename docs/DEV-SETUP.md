@@ -82,7 +82,9 @@ dotnet test RidgeKey.sln -c Release
 ```
 
 Unit tests cover the matcher, threshold advisor, DPAPI template store, settings, and native
-imports. Hardware checks are manual:
+imports (`RidgeKey.Core.Tests`), and the verification service's engine, lockout, framing, storage
+and real in-process named pipes with a fake scanner (`RidgeKey.Service.Tests`). Hardware checks
+are manual:
 
 ```powershell
 # 1. Headless scanner smoke test: exit 0 = connected, 2 = not connected, 3 = error
@@ -99,6 +101,49 @@ Each accepted read is saved immediately to a CSV under `%LOCALAPPDATA%\RidgeKey\
 with `--resume` (e.g. `dotnet run --project tools\RidgeKey.Calibrate -c Release -- --resume
 --genuine 50 --impostor 200`). The Phase 1 run record lives in
 [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
+
+### Verification service console host (Phase 2, M6)
+
+Never install or register `RidgeKey.Service` on this laptop for a smoke test: use the console
+host. It runs as you, uses the dev pipes `RidgeKey.Verify.Dev` / `RidgeKey.Setup.Dev`, keeps data
+in `%LOCALAPPDATA%\RidgeKey\service-dev\`, and never stores or returns a Windows password
+(ADR-010). Exit the RidgeKey tray app first so the scanner is free, then build:
+
+```powershell
+dotnet build src\RidgeKey.Service -c Release
+```
+
+Terminal 1, start the host (Ctrl+C stops it):
+
+```powershell
+.\src\RidgeKey.Service\bin\Release\net48\RidgeKey.Service.exe --console
+```
+
+Terminal 2, run the checks in this order:
+
+```powershell
+.\src\RidgeKey.Service\bin\Release\net48\RidgeKey.Service.exe --call status --dev
+```
+
+```powershell
+.\src\RidgeKey.Service\bin\Release\net48\RidgeKey.Service.exe --call enroll --dev --label "Right index"
+```
+
+```powershell
+.\src\RidgeKey.Service\bin\Release\net48\RidgeKey.Service.exe --call verify --dev
+```
+
+```powershell
+.\src\RidgeKey.Service\bin\Release\net48\RidgeKey.Service.exe --call list_fingers --dev
+```
+
+Expected: `status` shows `"device":"connected"`; `enroll` captures 3 samples and prints
+`"result":"ok"` with an `id`; `verify` prints `"result":"match"` for the enrolled finger (no
+password) and `"result":"nomatch"` for another finger; the fifth wrong finger in 5 minutes prints
+`"result":"locked_out"`. Other ops: `cancel`, `enroll_reset`, `delete_finger --id <id>`,
+`test_verify`. Exit code 0 means `ok` or `match`. Service log:
+`%LOCALAPPDATA%\RidgeKey\service-dev\logs\service-YYYYMMDD.log` (op names and results only). To
+reset, stop the host and delete `%LOCALAPPDATA%\RidgeKey\service-dev\`.
 
 ## 7. Phase 2 VM
 

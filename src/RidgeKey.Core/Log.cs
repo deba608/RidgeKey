@@ -12,6 +12,22 @@ namespace RidgeKey.Core
     {
         private static readonly object Sync = new object();
         private static DateTime _lastCleanupDate = DateTime.MinValue;
+        private static string _directory;
+        private static string _prefix = "ridgekey";
+
+        /// <summary>
+        /// Redirects the log to another folder and file prefix. The Phase 2 service runs as SYSTEM and
+        /// logs to %PROGRAMDATA%\RidgeKey\logs\service-*.log instead of the per-user folder.
+        /// </summary>
+        public static void Configure(string directory, string filePrefix)
+        {
+            lock (Sync)
+            {
+                _directory = directory;
+                _prefix = string.IsNullOrEmpty(filePrefix) ? "ridgekey" : filePrefix;
+                _lastCleanupDate = DateTime.MinValue;
+            }
+        }
 
         public static void Info(string message)
         {
@@ -52,10 +68,18 @@ namespace RidgeKey.Core
         {
             try
             {
-                AppPaths.EnsureCreated();
                 DateTime now = DateTime.Now;
                 lock (Sync)
                 {
+                    if (_directory == null)
+                    {
+                        AppPaths.EnsureCreated();
+                    }
+                    else
+                    {
+                        Directory.CreateDirectory(_directory);
+                    }
+
                     if (_lastCleanupDate != now.Date)
                     {
                         _lastCleanupDate = now.Date;
@@ -69,7 +93,7 @@ namespace RidgeKey.Core
                         level,
                         message,
                         Environment.NewLine);
-                    File.AppendAllText(AppPaths.LogFileFor(now), line);
+                    File.AppendAllText(CurrentFile(now), line);
                 }
             }
             catch
@@ -78,12 +102,23 @@ namespace RidgeKey.Core
             }
         }
 
+        private static string CurrentFile(DateTime now)
+        {
+            if (_directory == null)
+            {
+                return AppPaths.LogFileFor(now);
+            }
+
+            return Path.Combine(_directory, string.Format(CultureInfo.InvariantCulture, "{0}-{1:yyyyMMdd}.log", _prefix, now));
+        }
+
         private static void CleanupOldLogs(DateTime now)
         {
             try
             {
                 DateTime cutoff = now.AddDays(-7);
-                foreach (string file in Directory.GetFiles(AppPaths.LogDir, "ridgekey-*.log"))
+                string dir = _directory ?? AppPaths.LogDir;
+                foreach (string file in Directory.GetFiles(dir, _prefix + "-*.log"))
                 {
                     try
                     {

@@ -79,9 +79,29 @@ namespace RidgeKey.Core
 
         private static readonly byte[] Entropy = Encoding.UTF8.GetBytes("RidgeKey.TemplateStore.v1|DPAPI|CurrentUser");
 
+        // Phase 2 logon templates (%PROGRAMDATA%\RidgeKey\logon-templates.bin) use their own entropy so a
+        // CurrentUser blob can never be read as a LocalMachine blob or the other way round.
+        private static readonly byte[] MachineEntropy = Encoding.UTF8.GetBytes("RidgeKey.LogonTemplates.v1|DPAPI|LocalMachine");
+
         public static bool TryLoad(out EnrollmentStore store, out string error, string path = null)
         {
-            string file = path ?? AppPaths.TemplateFile;
+            return TryLoad(out store, out error, path ?? AppPaths.TemplateFile, DataProtectionScope.CurrentUser);
+        }
+
+        public static void Save(EnrollmentStore store, string path = null)
+        {
+            Save(store, path ?? AppPaths.TemplateFile, DataProtectionScope.CurrentUser);
+        }
+
+        /// <summary>Loads a store with an explicit DPAPI scope. Phase 2 uses LocalMachine (PHASE2-DESIGN.md §4).</summary>
+        public static bool TryLoad(out EnrollmentStore store, out string error, string path, DataProtectionScope scope)
+        {
+            if (string.IsNullOrEmpty(path))
+            {
+                throw new ArgumentException("Path is required.", "path");
+            }
+
+            string file = path;
             store = new EnrollmentStore();
             error = null;
 
@@ -98,7 +118,7 @@ namespace RidgeKey.Core
                     throw new InvalidDataException("Template file is empty.");
                 }
 
-                byte[] plain = ProtectedData.Unprotect(protectedBytes, Entropy, DataProtectionScope.CurrentUser);
+                byte[] plain = ProtectedData.Unprotect(protectedBytes, EntropyFor(scope), scope);
                 EnrollmentStore loaded = Deserialize(plain);
                 Validate(loaded);
                 store = loaded;
@@ -113,15 +133,21 @@ namespace RidgeKey.Core
             }
         }
 
-        public static void Save(EnrollmentStore store, string path = null)
+        /// <summary>Saves a store with an explicit DPAPI scope. Phase 2 uses LocalMachine (PHASE2-DESIGN.md §4).</summary>
+        public static void Save(EnrollmentStore store, string path, DataProtectionScope scope)
         {
             if (store == null)
             {
                 throw new ArgumentNullException("store");
             }
 
+            if (string.IsNullOrEmpty(path))
+            {
+                throw new ArgumentException("Path is required.", "path");
+            }
+
             Validate(store);
-            string file = path ?? AppPaths.TemplateFile;
+            string file = path;
             string dir = Path.GetDirectoryName(file);
             if (!string.IsNullOrEmpty(dir))
             {
@@ -129,7 +155,7 @@ namespace RidgeKey.Core
             }
 
             byte[] plain = Serialize(store);
-            byte[] protectedBytes = ProtectedData.Protect(plain, Entropy, DataProtectionScope.CurrentUser);
+            byte[] protectedBytes = ProtectedData.Protect(plain, EntropyFor(scope), scope);
             string temp = file + ".tmp";
             try
             {
@@ -159,6 +185,11 @@ namespace RidgeKey.Core
 
                 throw;
             }
+        }
+
+        private static byte[] EntropyFor(DataProtectionScope scope)
+        {
+            return scope == DataProtectionScope.LocalMachine ? MachineEntropy : Entropy;
         }
 
         private static byte[] Serialize(EnrollmentStore store)
