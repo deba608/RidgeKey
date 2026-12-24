@@ -303,7 +303,7 @@ namespace RidgeKey.App
                     _dots.Failed = false;
                     _dots.Invalidate();
                     _statusLabel.ForeColor = UiTheme.Success;
-                    _statusLabel.Text = "Fingerprint enrolled successfully.\r\nPress Ctrl+Alt+L or choose Lock Now to use it.";
+                    _statusLabel.Text = "Fingerprint enrolled successfully.\r\nChoose Lock Now from the tray menu or press your RidgeKey hotkey to use it.";
                     _actionButton.Text = "Done";
                     _actionButton.Enabled = true;
                 });

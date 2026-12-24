@@ -5,7 +5,7 @@ using RidgeKey.Core;
 
 namespace RidgeKey.App
 {
-    /// <summary>Hidden message window that owns the Ctrl+Alt+L global hotkey.</summary>
+    /// <summary>Hidden message window that owns the global lock hotkey.</summary>
     internal sealed class HotkeyWindow : NativeWindow, IDisposable
     {
         private const int HotkeyId = 0x524B;
