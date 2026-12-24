@@ -257,7 +257,7 @@ namespace RidgeKey.App
         /// normal), a signal lamp, the message (first line semibold), and a trailing "n/N" counter cell
         /// when the message ends with one.
         /// </summary>
-        public static void DrawStatusBand(Graphics g, RectangleF rect, string text, StatusTone tone, Font titleFont, Font bodyFont, float scale)
+        public static void DrawStatusBand(Graphics g, RectangleF rect, string text, StatusTone tone, Font titleFont, Font bodyFont, float scale, string fallbackCounter = null)
         {
             text = text ?? string.Empty;
             Color ground;
@@ -313,6 +313,10 @@ namespace RidgeKey.App
                 counter = match.Groups[1].Value.Replace(" ", string.Empty);
                 first = first.Substring(0, match.Index);
             }
+            else if (!string.IsNullOrEmpty(fallbackCounter))
+            {
+                counter = fallbackCounter;
+            }
 
             float textLeft = rect.X + pad + lampD + 16f * scale;
             float textRight = rect.Right - pad;
@@ -340,14 +344,19 @@ namespace RidgeKey.App
             var textRect = new RectangleF(textLeft, rect.Y, Math.Max(10f, textRight - textLeft), rect.Height);
             if (lines.Length == 1)
             {
+                // Long copy wraps inside the band rather than widening it, breaking after the dash
+                // so each clause keeps its own line.
+                first = BreakAtDash(g, first, titleFont, textRect.Width);
+                Size need = TextRenderer.MeasureText(g, first, titleFont, new Size((int)textRect.Width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
+                float top = rect.Y + Math.Max(0f, (rect.Height - need.Height) / 2f);
                 TextRenderer.DrawText(
                     g,
                     first,
                     titleFont,
-                    Rectangle.Round(textRect),
+                    Rectangle.Round(new RectangleF(textLeft, top, textRect.Width, Math.Min(rect.Height, need.Height + 2f))),
                     ink,
                     ground,
-                    TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
             }
             else
             {
@@ -377,6 +386,47 @@ namespace RidgeKey.App
             }
 
             g.SmoothingMode = oldMode;
+        }
+
+        /// <summary>Height of the single-line band message when wrapped at the band's text width.</summary>
+        public static float MeasureStatusTextHeight(Graphics g, string text, Font titleFont, float bandWidth, float bandHeight, float scale, bool hasCounter)
+        {
+            string first = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n')[0];
+            Match match = CounterPattern.Match(first);
+            float counterW = 0f;
+            if (match.Success || hasCounter)
+            {
+                string c = match.Success ? match.Groups[1].Value : "0/0";
+                if (match.Success)
+                {
+                    first = first.Substring(0, match.Index);
+                }
+
+                counterW = TextRenderer.MeasureText(g, c, titleFont, Size.Empty, TextFormatFlags.NoPadding).Width + 24f * scale + 14f * scale;
+            }
+
+            float plate = Math.Min(bandHeight - 16f * scale, 44f * scale);
+            float pad = (bandHeight - plate) / 2f;
+            float textW = bandWidth - pad - plate - 16f * scale - pad - counterW;
+            first = BreakAtDash(g, first, titleFont, Math.Max(10f, textW));
+            return TextRenderer.MeasureText(g, first, titleFont, new Size((int)Math.Max(10f, textW), int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height;
+        }
+
+        private static string BreakAtDash(Graphics g, string text, Font font, float width)
+        {
+            int dash = text.IndexOf(" — ", StringComparison.Ordinal);
+            if (dash < 0)
+            {
+                return text;
+            }
+
+            Size one = TextRenderer.MeasureText(g, text, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            if (one.Width <= width)
+            {
+                return text;
+            }
+
+            return text.Substring(0, dash) + " —\r\n" + text.Substring(dash + 3);
         }
 
         /// <summary>Width the band needs to show its first line without truncation.</summary>
@@ -506,6 +556,22 @@ namespace RidgeKey.App
                 TabStop = false
             };
         }
+
+        /// <summary>Applies a dark native control theme (Windows 10 1809+); older systems keep the default.</summary>
+        public static void ApplyDarkControlTheme(Control control, string theme)
+        {
+            try
+            {
+                SetWindowTheme(control.Handle, theme, null);
+            }
+            catch
+            {
+                // Theme not available.
+            }
+        }
+
+        [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
+        private static extern int SetWindowTheme(IntPtr hwnd, string appName, string idList);
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);

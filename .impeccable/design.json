@@ -1,0 +1,435 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-24T12:36:43.160357+00:00",
+  "title": "Design System: RidgeKey",
+  "extensions": {
+    "colorMeta": {
+      "graphite-ground": {
+        "role": "neutral",
+        "displayName": "Graphite Ground",
+        "canonical": "#15171A",
+        "tonalRamp": [
+          "#242629",
+          "#3B3F44",
+          "#565D67",
+          "#727D8D",
+          "#959CA7",
+          "#B8BCC2",
+          "#D6D8DB",
+          "#F2F2F3"
+        ]
+      },
+      "graphite-panel": {
+        "role": "neutral",
+        "displayName": "Graphite Panel",
+        "canonical": "#1E2125",
+        "tonalRamp": [
+          "#242629",
+          "#3B3F44",
+          "#565D67",
+          "#727E8D",
+          "#959DA7",
+          "#B8BCC2",
+          "#D6D8DB",
+          "#F2F2F3"
+        ]
+      },
+      "graphite-panel-hover": {
+        "role": "neutral",
+        "displayName": "Graphite Panel Hover",
+        "canonical": "#282C31",
+        "tonalRamp": [
+          "#242628",
+          "#3B3F44",
+          "#565D66",
+          "#737E8C",
+          "#969DA6",
+          "#B8BCC1",
+          "#D7D9DB",
+          "#F2F2F3"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#2E3338",
+        "tonalRamp": [
+          "#242628",
+          "#3B4044",
+          "#575E66",
+          "#737F8C",
+          "#969EA6",
+          "#B8BDC1",
+          "#D7D9DB",
+          "#F2F2F3"
+        ]
+      },
+      "hairline-strong": {
+        "role": "neutral",
+        "displayName": "Strong Hairline",
+        "canonical": "#4A5158",
+        "tonalRamp": [
+          "#242628",
+          "#3C4044",
+          "#575E65",
+          "#747F8B",
+          "#979EA5",
+          "#B9BDC1",
+          "#D7D9DB",
+          "#F2F2F3"
+        ]
+      },
+      "enamel": {
+        "role": "neutral",
+        "displayName": "Off-White Enamel",
+        "canonical": "#F2F1EC",
+        "tonalRamp": [
+          "#2A2922",
+          "#484537",
+          "#6D684F",
+          "#978F68",
+          "#AEA88F",
+          "#C6C3B4",
+          "#DDDCD5",
+          "#F3F3F1"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Sign Ink",
+        "canonical": "#15171A",
+        "tonalRamp": [
+          "#242629",
+          "#3B3F44",
+          "#565D67",
+          "#727D8D",
+          "#959CA7",
+          "#B8BCC2",
+          "#D6D8DB",
+          "#F2F2F3"
+        ]
+      },
+      "text-primary": {
+        "role": "neutral",
+        "displayName": "Enamel Text",
+        "canonical": "#F2F1EC",
+        "tonalRamp": [
+          "#2A2922",
+          "#484537",
+          "#6D684F",
+          "#978F68",
+          "#AEA88F",
+          "#C6C3B4",
+          "#DDDCD5",
+          "#F3F3F1"
+        ]
+      },
+      "text-muted": {
+        "role": "neutral",
+        "displayName": "Muted Slate",
+        "canonical": "#9BA1A8",
+        "tonalRamp": [
+          "#252628",
+          "#3D4043",
+          "#595E64",
+          "#777F88",
+          "#989EA4",
+          "#B9BCC0",
+          "#D7D9DA",
+          "#F2F2F3"
+        ]
+      },
+      "text-faint": {
+        "role": "neutral",
+        "displayName": "Faint Slate",
+        "canonical": "#7C838A",
+        "tonalRamp": [
+          "#252628",
+          "#3D4042",
+          "#5A5E63",
+          "#787F87",
+          "#999EA3",
+          "#BABDBF",
+          "#D7D9DA",
+          "#F2F2F3"
+        ]
+      },
+      "signal-cyan": {
+        "role": "primary",
+        "displayName": "Signal Cyan",
+        "canonical": "#22D3EE",
+        "tonalRamp": [
+          "#133439",
+          "#195C66",
+          "#1A91A3",
+          "#12D0ED",
+          "#57D2E5",
+          "#94DAE5",
+          "#C6E7EC",
+          "#EDF6F7"
+        ]
+      },
+      "signal-cyan-hover": {
+        "role": "primary",
+        "displayName": "Signal Cyan Lifted",
+        "canonical": "#67E8F9",
+        "tonalRamp": [
+          "#12363B",
+          "#175F69",
+          "#1597A8",
+          "#0ADAF5",
+          "#51D9EB",
+          "#91DEE8",
+          "#C4E8ED",
+          "#EDF6F8"
+        ]
+      },
+      "signal-cyan-pressed": {
+        "role": "primary",
+        "displayName": "Signal Cyan Pressed",
+        "canonical": "#16AAC0",
+        "tonalRamp": [
+          "#153338",
+          "#1C5A63",
+          "#1F8D9E",
+          "#1ACBE5",
+          "#5CCFE0",
+          "#97D8E2",
+          "#C7E6EA",
+          "#EEF6F7"
+        ]
+      },
+      "logo-navy": {
+        "role": "primary",
+        "displayName": "Logo Navy",
+        "canonical": "#0B1B33",
+        "tonalRamp": [
+          "#182335",
+          "#233A5D",
+          "#2B5492",
+          "#2D6FD2",
+          "#6993D4",
+          "#9EB7DB",
+          "#CAD6E7",
+          "#EEF1F6"
+        ]
+      },
+      "aspect-caution": {
+        "role": "secondary",
+        "displayName": "Caution Amber",
+        "canonical": "#F5B301",
+        "tonalRamp": [
+          "#3C3010",
+          "#6C5413",
+          "#AD830F",
+          "#FEBA01",
+          "#F0C44C",
+          "#ECD28E",
+          "#EFE3C3",
+          "#F8F5EC"
+        ]
+      },
+      "aspect-stop": {
+        "role": "secondary",
+        "displayName": "Stop Red",
+        "canonical": "#E5484D",
+        "tonalRamp": [
+          "#371617",
+          "#611E20",
+          "#9A2326",
+          "#DF2026",
+          "#DC6064",
+          "#E0999B",
+          "#E9C8C9",
+          "#F7EEEE"
+        ]
+      },
+      "aspect-stop-text": {
+        "role": "secondary",
+        "displayName": "Stop Red Text",
+        "canonical": "#FF8A8C",
+        "tonalRamp": [
+          "#3C1011",
+          "#6C1315",
+          "#AE0F11",
+          "#FF0004",
+          "#F14B4E",
+          "#EC8D8F",
+          "#EFC3C3",
+          "#F8ECED"
+        ]
+      },
+      "aspect-clear": {
+        "role": "secondary",
+        "displayName": "Clear Green",
+        "canonical": "#2FB36B",
+        "tonalRamp": [
+          "#193325",
+          "#265A3D",
+          "#308D5A",
+          "#35CA79",
+          "#6ECF9A",
+          "#A1D8BA",
+          "#CCE6D8",
+          "#EFF6F2"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "clock": {
+        "displayName": "Clock",
+        "purpose": "Lock overlay time only; scales from a 1440x900 reference."
+      },
+      "status": {
+        "displayName": "Status",
+        "purpose": "First line of a status band (25px overlay, 11pt dialogs)."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Step headline under the emblem in Enroll and Verify."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Top-left title of Settings and Manage."
+      },
+      "section": {
+        "displayName": "Section",
+        "purpose": "Settings group heading followed by a hairline."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Labels, instructions, subtitles."
+      },
+      "body-small": {
+        "displayName": "Body Small",
+        "purpose": "Subtitles and second status line in dialogs."
+      },
+      "caption": {
+        "displayName": "Caption",
+        "purpose": "Help text, row metadata, sample captions."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Button text."
+      }
+    },
+    "shadows": [],
+    "motion": [],
+    "breakpoints": [
+      {
+        "name": "overlay-reference",
+        "value": "1440x900 (scale = min(w/1440, h/900), floor 0.55)"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Sign Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The one cyan action on a surface (Save).",
+      "html": "<button class=\"ds-btn-primary\">Save</button>",
+      "css": ".ds-btn-primary{font-family:'Segoe UI',sans-serif;font-weight:600;font-size:13px;background:#22D3EE;color:#15171A;border:1px solid #22D3EE;border-radius:4px;height:36px;padding:0 32px;cursor:pointer}.ds-btn-primary:hover{background:#67E8F9;border-color:#67E8F9}.ds-btn-primary:active{background:#16AAC0;border-color:#16AAC0}.ds-btn-primary:focus-visible{outline:2px solid #22D3EE;outline-offset:2px}"
+    },
+    {
+      "name": "Secondary Sign Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Outlined graphite plate for every non-primary action, including the overlay exit.",
+      "html": "<button class=\"ds-btn-secondary\">Use Windows lock</button>",
+      "css": ".ds-btn-secondary{font-family:'Segoe UI',sans-serif;font-weight:600;font-size:13px;background:#15171A;color:#F2F1EC;border:1px solid #4A5158;border-radius:4px;height:36px;padding:0 28px;cursor:pointer}.ds-btn-secondary:hover{background:#282C31;border-color:#9BA1A8}.ds-btn-secondary:active{background:#2E3338}.ds-btn-secondary:focus-visible{outline:2px solid #22D3EE;outline-offset:2px}"
+    },
+    {
+      "name": "Danger Sign Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Red-outlined plate for destructive row actions (Remove).",
+      "html": "<button class=\"ds-btn-danger\">Remove</button>",
+      "css": ".ds-btn-danger{font-family:'Segoe UI',sans-serif;font-weight:600;font-size:12.5px;background:#15171A;color:#FF8A8C;border:1px solid rgba(229,72,77,.59);border-radius:4px;height:32px;padding:0 20px;cursor:pointer}.ds-btn-danger:hover{background:#341C1F}.ds-btn-danger:active{background:#461E22}.ds-btn-danger:focus-visible{outline:2px solid #22D3EE;outline-offset:2px}"
+    },
+    {
+      "name": "Status Band",
+      "kind": "custom",
+      "refersTo": "status-band-caution",
+      "description": "Signature enamel sign: aspect ground, ink pictogram plate, semibold message, n/N counter cell.",
+      "html": "<div class=\"ds-band\"><span class=\"ds-band-plate\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 22 22\"><line x1=\"11\" y1=\"4\" x2=\"11\" y2=\"12.5\" stroke=\"#F5B301\" stroke-width=\"3\" stroke-linecap=\"round\"/><circle cx=\"11\" cy=\"17.5\" r=\"1.8\" fill=\"#F5B301\"/></svg></span><span class=\"ds-band-msg\">Scanner not connected</span><span class=\"ds-band-count\">1/5</span></div>",
+      "css": ".ds-band{font-family:'Segoe UI',sans-serif;display:flex;align-items:center;gap:16px;background:#F5B301;color:#15171A;border-radius:4px;height:60px;padding:0 0 0 10px;min-width:420px}.ds-band-plate{width:40px;height:40px;background:#15171A;border-radius:4px;display:grid;place-items:center}.ds-band-msg{flex:1;font-weight:600;font-size:19px}.ds-band-count{font-weight:600;font-size:19px;padding:0 20px;border-left:1px solid rgba(21,23,26,.27);font-variant-numeric:tabular-nums}"
+    },
+    {
+      "name": "Numeric Field",
+      "kind": "input",
+      "refersTo": "numeric-field",
+      "description": "Graphite field in a 1px strong-hairline frame, right-aligned value.",
+      "html": "<input class=\"ds-num\" type=\"number\" value=\"1400\">",
+      "css": ".ds-num{font-family:'Segoe UI',sans-serif;font-size:14px;width:96px;height:28px;background:#1E2125;color:#F2F1EC;border:1px solid #4A5158;border-radius:0;text-align:right;padding:0 6px}.ds-num:focus-visible{outline:none;border-color:#22D3EE}"
+    },
+    {
+      "name": "Checkbox",
+      "kind": "input",
+      "refersTo": "checkbox-checked",
+      "description": "16px box, 3px corners; cyan fill with ink tick when checked.",
+      "html": "<label class=\"ds-check\"><input type=\"checkbox\" checked><span>Enable the global hotkey</span></label>",
+      "css": ".ds-check{font-family:'Segoe UI',sans-serif;display:flex;align-items:center;gap:12px;color:#F2F1EC;font-size:13px}.ds-check input{appearance:none;width:16px;height:16px;border:1px solid #9BA1A8;border-radius:3px;margin:0}.ds-check input:checked{background:#22D3EE url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3.3 3.1 5.7-6.8' fill='none' stroke='%2315171A' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\") center/16px no-repeat;border-color:#22D3EE}.ds-check input:focus-visible+span{text-decoration:underline;text-decoration-color:#22D3EE}"
+    },
+    {
+      "name": "Sample Cells",
+      "kind": "custom",
+      "refersTo": "sample-cell-current",
+      "description": "Enrollment progress: done (green tick), current (enamel plate), pending (hairline).",
+      "html": "<div class=\"ds-cells\"><span class=\"ds-cell ds-done\">&#10003;</span><span class=\"ds-cell ds-cur\">2</span><span class=\"ds-cell\">3</span></div>",
+      "css": ".ds-cells{font-family:'Segoe UI',sans-serif;display:flex;gap:12px}.ds-cell{width:64px;height:30px;display:grid;place-items:center;border:1px solid #2E3338;border-radius:4px;color:#7C838A;font-weight:600;font-size:12.5px}.ds-done{background:#1E2125;border-color:#4A5158;color:#2FB36B}.ds-cur{background:#F2F1EC;border-color:#F2F1EC;color:#15171A}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Station Enamel",
+    "overview": "RidgeKey reads like a railway station sign. A graphite enamel ground carries one clear message on an enamel band, a signal lamp for state, and a precise clock. Everything is flat and drawn with 1 px hairlines; depth comes from tone, never from glow, gradient, or shadow. The system replaced a dark-navy HUD with neon cyan glow, and that look stays retired.\n\nState is carried by signal aspects borrowed from railway signalling: cyan proceed, amber caution, red stop, green clear. Every aspect is paired with a drawn pictogram (fingerprint, exclamation, cross, tick, three dots), so state reads without colour. Cyan is not a decoration colour: it belongs to the emblem, the normal aspect, focus, and the one primary action on a surface.\n\nDensity is calm and centred. The lock overlay sits on a strict vertical axis; dialogs are fixed-size, left-aligned forms with a hairline footer rule above their actions. The existing RidgeKey logo (cyan fingerprint on a deep-navy rounded tile) is a binding brand asset and appears unchanged.",
+    "keyCharacteristics": [
+      "Graphite enamel ground, raised panels by tone only, 1 px hairlines for all structure.",
+      "Status as an enamel sign band whose ground is the signal aspect.",
+      "Square-ish 4 px corners on every plate, button, and band.",
+      "Segoe UI throughout; Light only for the clock, Semibold for headings, status, and buttons.",
+      "Native dark title bar (DWM) with a graphite caption and hairline border."
+    ],
+    "rules": [
+      {
+        "name": "The One Cyan Action Rule",
+        "body": "A surface has at most one cyan-filled button. Every other action is an outlined secondary sign; destructive actions are outlined in stop red.",
+        "section": "colors"
+      },
+      {
+        "name": "The Aspect-Is-State Rule",
+        "body": "Amber, red, and green appear only to report a live state, always with its pictogram. Never use them as decoration or to colour headings.",
+        "section": "colors"
+      },
+      {
+        "name": "The Ink-On-Enamel Rule",
+        "body": "Text set on any filled ground (enamel, cyan, amber, red, green) is ink, never white.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Light Weight Rule",
+        "body": "Segoe UI Light is reserved for the clock. Everything else is Regular or Semibold.",
+        "section": "typography"
+      },
+      {
+        "name": "The No-Glow Rule",
+        "body": "Light is shown as a filled lamp or a 2 px ring in the aspect colour, never as a blur, halo, or bloom.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** report every state with both its aspect colour and its pictogram.",
+      "**Do** keep text on any filled ground ink-coloured.",
+      "**Do** use 1px hairlines (`hairline`) for every divider, rule, and outline at rest.",
+      "**Do** end each dialog with a full-width hairline and a footer row, primary action rightmost.",
+      "**Do** keep the logo as shipped: cyan fingerprint on the logo-navy rounded tile."
+    ],
+    "donts": [
+      "**Don't** add glow, blur, gradients, or drop shadows; the neon-cyan HUD look is retired.",
+      "**Don't** put more than one cyan-filled button on a surface.",
+      "**Don't** use amber, red, or green for anything except live state.",
+      "**Don't** use Segoe UI Light outside the clock.",
+      "**Don't** round plates past 4px; circles are only for lamps and the emblem ring."
+    ]
+  }
+}

@@ -7,6 +7,9 @@ namespace RidgeKey.App
 {
     internal sealed class SettingsForm : Form
     {
+        private const int FieldWidth = 96;
+        private const int FieldLeft = 532 - FieldWidth;
+
         private readonly AppSettings _settings;
 
         private readonly NumericUpDown _thresholdBox;
@@ -89,11 +92,12 @@ namespace RidgeKey.App
             {
                 Bounds = new Rectangle(372, 418, 160, 28),
                 DropDownStyle = ComboBoxStyle.DropDownList,
-                FlatStyle = FlatStyle.Flat,
+                FlatStyle = FlatStyle.Standard,
                 Font = UiTheme.Font(10f),
                 BackColor = UiTheme.Panel,
                 ForeColor = UiTheme.TextPrimary
             };
+            _hotkeyCombo.HandleCreated += delegate { UiTheme.ApplyDarkControlTheme(_hotkeyCombo, "DarkMode_CFD"); };
             _hotkeyCombo.Items.AddRange(HotKeyCatalog.Options);
             Controls.Add(_hotkeyCombo);
             AddSettingRow(
@@ -151,9 +155,17 @@ namespace RidgeKey.App
 
         private NumericUpDown MakeNumeric(int y, int min, int max, int increment)
         {
+            // A 1 px hairline frame hosts a borderless field so no native bright border shows.
+            var frame = new Panel
+            {
+                Bounds = new Rectangle(FieldLeft, y, FieldWidth, 28),
+                BackColor = UiTheme.HairlineStrong,
+                Padding = new Padding(1)
+            };
+
             var box = new NumericUpDown
             {
-                Bounds = new Rectangle(372, y, 160, 28),
+                Dock = DockStyle.Fill,
                 Minimum = min,
                 Maximum = max,
                 Increment = increment,
@@ -163,10 +175,46 @@ namespace RidgeKey.App
                 Font = UiTheme.Font(10.5f),
                 BackColor = UiTheme.Panel,
                 ForeColor = UiTheme.TextPrimary,
-                BorderStyle = BorderStyle.FixedSingle
+                BorderStyle = BorderStyle.None
             };
-            Controls.Add(box);
+
+            if (box.Controls.Count > 0)
+            {
+                Control spinner = box.Controls[0];
+                spinner.Paint += PaintSpinner;
+            }
+
+            frame.Height = box.PreferredHeight + 2;
+            frame.Top = y + (28 - frame.Height) / 2;
+            frame.Controls.Add(box);
+            Controls.Add(frame);
             return box;
+        }
+
+        /// <summary>Repaints the native up/down buttons in the graphite theme: hairline split, muted chevrons.</summary>
+        private static void PaintSpinner(object sender, PaintEventArgs e)
+        {
+            var spinner = (Control)sender;
+            Graphics g = e.Graphics;
+            g.Clear(UiTheme.Panel);
+            g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+            int w = spinner.Width;
+            int h = spinner.Height;
+            using (var hair = new Pen(UiTheme.Hairline, 1f))
+            {
+                g.DrawLine(hair, 0, 0, 0, h);
+                g.DrawLine(hair, 0, h / 2, w, h / 2);
+            }
+
+            using (var pen = new Pen(UiTheme.TextMuted, 1.6f))
+            {
+                pen.StartCap = System.Drawing.Drawing2D.LineCap.Round;
+                pen.EndCap = System.Drawing.Drawing2D.LineCap.Round;
+                float cx = w / 2f + 0.5f;
+                float q = h / 4f;
+                g.DrawLines(pen, new[] { new PointF(cx - 3.5f, q + 2f), new PointF(cx, q - 1.5f), new PointF(cx + 3.5f, q + 2f) });
+                g.DrawLines(pen, new[] { new PointF(cx - 3.5f, 3f * q - 2f), new PointF(cx, 3f * q + 1.5f), new PointF(cx + 3.5f, 3f * q - 2f) });
+            }
         }
 
         private void AddGroupHeading(string text, int y)
@@ -185,13 +233,15 @@ namespace RidgeKey.App
 
         private void AddSettingRow(string title, string helper, int y, Control box)
         {
+            Control anchor = box.Parent != null && box.Parent != this ? box.Parent : box;
+            int columnWidth = anchor.Left - 28 - 20;
             var titleLabel = new Label
             {
                 Text = title,
                 Font = UiTheme.Font(10f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, y, 330, 22)
+                Bounds = new Rectangle(28, y, columnWidth, 22)
             };
             Controls.Add(titleLabel);
 
@@ -201,7 +251,7 @@ namespace RidgeKey.App
                 Font = UiTheme.Font(8.75f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, y + 23, 330, 34)
+                Bounds = new Rectangle(28, y + 23, columnWidth, 34)
             };
             Controls.Add(helperLabel);
 

@@ -30,6 +30,7 @@ namespace RidgeKey.App
         private bool _disposed;
         private string _lastStatusText = string.Empty;
         private StatusTone _lastTone = StatusTone.Normal;
+        private int _lastFailedAttempts;
 
         public LockController(IFingerprintDevice device, AppSettings settings, Func<EnrollmentStore> getStore)
         {
@@ -203,6 +204,7 @@ namespace RidgeKey.App
                     var form = new OverlayForm(isPrimary, screen);
                     form.UseWindowsLockRequested += OnUseWindowsLockRequested;
                     form.SetStatus(_lastStatusText, _lastTone);
+                    form.SetAttempts(_lastFailedAttempts, Math.Max(1, _settings.MaxFailedAttempts));
                     created.Add(form);
                     if (isPrimary)
                     {
@@ -287,6 +289,7 @@ namespace RidgeKey.App
             int timeoutMs = Math.Max(2000, _settings.CaptureTimeoutSeconds * 1000);
             int maxFailures = Math.Max(1, _settings.MaxFailedAttempts);
             int failedAttempts = 0;
+            SetAttempts(0, maxFailures);
             bool scannerErrorLogged = false;
             string lastText = null;
             StatusTone lastTone = StatusTone.Normal;
@@ -388,6 +391,7 @@ namespace RidgeKey.App
                     }
 
                     failedAttempts++;
+                    SetAttempts(failedAttempts, maxFailures);
                     Log.Info("Fingerprint did not match (" + failedAttempts + "/" + maxFailures + ").");
 
                     if (failedAttempts >= maxFailures)
@@ -434,6 +438,25 @@ namespace RidgeKey.App
             lastText = text;
             lastTone = tone;
             SetStatus(text, tone);
+        }
+
+        private void SetAttempts(int failed, int max)
+        {
+            PostToUi(delegate
+            {
+                _lastFailedAttempts = failed;
+                foreach (OverlayForm form in _overlays)
+                {
+                    try
+                    {
+                        form.SetAttempts(failed, max);
+                    }
+                    catch
+                    {
+                        // Overlay is closing.
+                    }
+                }
+            });
         }
 
         private void SetStatus(string text, StatusTone tone)

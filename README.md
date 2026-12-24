@@ -78,8 +78,8 @@ first): `dotnet run --project tools\RidgeKey.Calibrate`. See
 - [x] Phase 1 — RidgeKey Lock: tray app, enrollment, encrypted store, lock overlay, keyboard hook, settings
 - [x] Phase 1 — end-to-end fingerprint lock/unlock verified on hardware (MFS100, 2026-12-24)
 - [ ] Phase 1 — scanner unplug/replug test while locked (needs hands-on test)
-- [ ] Phase 1 — accuracy test and match-threshold calibration (M2; first calibration run in progress, default `1400` not yet tuned)
-- [ ] Phase 1 — remaining acceptance cases (key blocking, 5-failure lockout, displays/power, idle) — see [test record](docs/test-runs/2026-12-24-phase1.md)
+- [ ] Phase 1 - accuracy test and match-threshold calibration (M2) - **skipped by owner** on 2026-12-24; default `1400` remains untuned (calibration tool available)
+- [ ] Phase 1 - remaining acceptance cases (scanner unplug/replug, key blocking, 5-failure lockout, displays/power, idle) - see [test record](docs/test-runs/2026-12-24-phase1.md)
 - [ ] Phase 2 — Windows sign-in / lock-screen integration (credential provider + verification service)
 
 Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).

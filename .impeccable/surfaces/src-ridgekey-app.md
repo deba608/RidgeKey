@@ -19,8 +19,8 @@ OWN-WORLD: Graphite enamel ground (#15171A), raised panels (#1E2125), 1 px hairl
 
 STORY: The user sees what the scanner wants right now, how many attempts remain, and the always-present way out; in dialogs, which step they are on and the one action.
 
-FIRST VIEWPORT: Lock overlay on a strict centre axis: hairline header (emblem tile + RidgeKey left, lamp + LOCKED right), 120 px light tabular clock, muted date, emblem inside a lamp ring, an off-white enamel status band (lamp, message, n/5 counter), caption, outlined "Use Windows lock" exit sign, Ctrl+Alt+Del note.
+FIRST VIEWPORT: Lock overlay on a strict centre axis: hairline header (emblem tile + RidgeKey left, lamp + LOCKED right), 120 px light tabular clock, muted date, emblem inside a lamp ring, an off-white enamel status band (pictogram plate, message, n/5 counter cell), caption, outlined "Use Windows lock" exit sign, Ctrl+Alt+Del note.
 
-FORM: Station Enamel, candidate 6 of 7; seed:4103a6ac0c7e4988. Signature move: status as an enamel sign band whose lamp shows the signal aspect; while capturing, the rest dims a step.
+FORM: Station Enamel, candidate 6 of 7; seed:4103a6ac0c7e4988. Signature move: status as an enamel sign band whose ground is the signal aspect, with a wayfinding pictogram plate (fingerprint / ! / x / tick) and an n/N attempt counter cell. Not built: the "dim the rest while capturing" raise (dropped; no reliable capture-in-progress signal to drive it).
 
 FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, DESIGN.md, and every shipping raster carrying its provenance

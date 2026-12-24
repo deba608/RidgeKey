@@ -186,7 +186,8 @@ Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](d
 - [x] Phase 1: enrollment + DPAPI storage (code + unit tests)
 - [x] Phase 1: lock overlay, hotkey, capture/match loop (code; SDK self-test passes)
 - [x] Phase 1: unlock flow verified on this laptop (2026-12-24: lock, wrong-finger retry, fingerprint unlock, Use Windows lock, single instance)
-- [ ] Phase 1: accuracy test + match-threshold calibration (M2, first run started), scanner unplug/replug test (TC-1.12/1.13), remaining TC-1.x — progress in [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md)
+- [ ] Phase 1: accuracy test + match-threshold calibration (M2) - skipped by owner 2026-12-24; threshold `1400` stays untuned and FAR is unmeasured
+- [ ] Phase 1: scanner unplug/replug test (TC-1.12/1.13) and remaining TC-1.x (key blocking, 5-failure fallback, displays/power, idle) - progress in [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md)
 - [ ] Phase 2: verification service + credential provider
 - [ ] Phase 2: registration/uninstall scripts, end-to-end lock-screen test
 

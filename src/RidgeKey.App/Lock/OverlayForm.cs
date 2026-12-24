@@ -35,6 +35,8 @@ namespace RidgeKey.App
         private string _status = "Place your finger on the scanner";
         private StatusTone _tone = StatusTone.Normal;
         private bool _closing;
+        private string _attempts;
+
 
         public event EventHandler UseWindowsLockRequested;
 
@@ -121,6 +123,36 @@ namespace RidgeKey.App
             {
                 _status = text ?? string.Empty;
                 _tone = tone;
+                Invalidate();
+            }
+        }
+
+        /// <summary>Shows "failed/max" in the band's counter cell whenever the message carries none.</summary>
+        public void SetAttempts(int failed, int max)
+        {
+            if (IsDisposed)
+            {
+                return;
+            }
+
+            if (InvokeRequired)
+            {
+                try
+                {
+                    BeginInvoke(new Action<int, int>(SetAttempts), failed, max);
+                }
+                catch
+                {
+                    // The overlay is closing.
+                }
+
+                return;
+            }
+
+            string text = max > 0 ? failed + "/" + max : null;
+            if (text != _attempts)
+            {
+                _attempts = text;
                 Invalidate();
             }
         }
@@ -363,7 +395,7 @@ namespace RidgeKey.App
                 }
 
                 float lampD = 10f * s;
-                using (var lamp = new SolidBrush(UiTheme.Accent))
+                using (var lamp = new SolidBrush(tone))
                 {
                     g.FillEllipse(lamp, tagRight - tagSize.Width - 6f * s - lampD, margin + (tile - lampD) / 2f, lampD, lampD);
                 }
@@ -395,12 +427,16 @@ namespace RidgeKey.App
 
                 // Status sign band (the signature): aspect ground, lamp, message, attempt counter.
                 float bandH = 74f * s;
-                float bandW = Math.Min(Math.Max(700f * s, UiTheme.MeasureStatusBand(g, _status, _statusFont, bandH, s)), w * 0.9f);
+                float bandW = Math.Min(720f * s, w * 0.9f);
+                float textH = UiTheme.MeasureStatusTextHeight(g, _status, _statusFont, bandW, bandH, s, _attempts != null);
+                float lineH = _statusFont.GetHeight(g);
+                float reservedH = Math.Max(bandH, lineH * 2f + 30f * s);
+                bandH = Math.Max(bandH, textH + 30f * s);
                 var band = new RectangleF(centerX - bandW / 2f, ringTop + ringSize + 36f * s, bandW, bandH);
-                UiTheme.DrawStatusBand(g, band, _status, _tone, _statusFont, _bandBodyFont, s);
+                UiTheme.DrawStatusBand(g, band, _status, _tone, _statusFont, _bandBodyFont, s, _attempts);
 
                 // Supporting caption.
-                var captionRect = new RectangleF(w * 0.1f, band.Bottom + 14f * s, w * 0.8f, 28f * s);
+                var captionRect = new RectangleF(w * 0.1f, band.Y + reservedH + 14f * s, w * 0.8f, 28f * s);
                 using (var captionBrush = new SolidBrush(UiTheme.TextMuted))
                 {
                     g.DrawString("Your fingerprint templates are encrypted for this Windows user.", _captionFont, captionBrush, captionRect, center);

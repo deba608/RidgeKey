@@ -22,9 +22,11 @@ CI (optional, GitHub Actions `windows-latest`): build + unit tests only. Hardwar
 - Record per-attempt score and quality in a local CSV (not committed).
 - Choose threshold with 0 impostor accepts and FRR ≤ 10%. If impossible, prefer 0 FAR and
   record the FRR.
-- Status: a first calibration run started 2026-12-24 (targets 50 genuine / 200 impostor);
-  record the outcome in [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
-  Until it completes, `1400` remains an untuned vendor default.
+- Status: **skipped by owner decision on 2026-12-24** — lock/unlock was confirmed working on the
+  laptop and the owner chose not to run the accuracy test. `1400` therefore remains an untuned
+  vendor default and FAR/FRR are unmeasured; record the outcome in
+  [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md). Re-run with the calibration
+  tool below whenever the threshold needs to be validated or tuned.
 
 ### Running the calibration tool
 

@@ -555,24 +555,57 @@ namespace RidgeKey.App
             for (int i = 0; i < 3; i++)
             {
                 var rect = new RectangleF(startX + i * (cellW + gap) + 0.5f, 0.5f, cellW - 1f, cellH);
-                bool filled = i < _completed;
-                bool current = !filled && i == _completed && !_failed;
-                Color fill = _failed && filled ? UiTheme.Danger : UiTheme.Accent;
+                bool done = i < _completed;
+                bool current = !done && i == _completed && !_failed;
+
+                // Current sample = the enamel plate (strongest); done = quiet plate with a clear-aspect tick;
+                // failed set = stop-aspect outline with a cross; pending = hairline with a faint numeral.
+                Color fill = current ? UiTheme.Enamel : (done ? UiTheme.Panel : UiTheme.Ground);
+                Color border = current ? UiTheme.Enamel : (done ? (_failed ? UiTheme.Danger : UiTheme.HairlineStrong) : UiTheme.Hairline);
                 using (GraphicsPath path = UiTheme.RoundedRect(rect, UiTheme.CornerRadius))
-                using (var brush = new SolidBrush(filled ? fill : UiTheme.Ground))
-                using (var pen = new Pen(filled ? fill : (current ? UiTheme.TextMuted : UiTheme.Hairline), 1f))
+                using (var brush = new SolidBrush(fill))
+                using (var pen = new Pen(border, 1f))
                 {
                     g.FillPath(brush, path);
                     g.DrawPath(pen, path);
                 }
 
-                TextRenderer.DrawText(
-                    g,
-                    (i + 1).ToString(),
-                    Font,
-                    Rectangle.Round(rect),
-                    filled ? UiTheme.Ink : (current ? UiTheme.TextPrimary : UiTheme.TextFaint),
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                if (done)
+                {
+                    float cx = rect.X + rect.Width / 2f;
+                    float cy = rect.Y + rect.Height / 2f;
+                    float u = rect.Height * 0.55f;
+                    using (var mark = new Pen(_failed ? UiTheme.Danger : UiTheme.Success, 2f))
+                    {
+                        mark.StartCap = LineCap.Round;
+                        mark.EndCap = LineCap.Round;
+                        mark.LineJoin = LineJoin.Round;
+                        if (_failed)
+                        {
+                            g.DrawLine(mark, cx - u * 0.3f, cy - u * 0.3f, cx + u * 0.3f, cy + u * 0.3f);
+                            g.DrawLine(mark, cx + u * 0.3f, cy - u * 0.3f, cx - u * 0.3f, cy + u * 0.3f);
+                        }
+                        else
+                        {
+                            g.DrawLines(mark, new[]
+                            {
+                                new PointF(cx - u * 0.38f, cy + u * 0.02f),
+                                new PointF(cx - u * 0.1f, cy + u * 0.3f),
+                                new PointF(cx + u * 0.4f, cy - u * 0.28f)
+                            });
+                        }
+                    }
+                }
+                else
+                {
+                    TextRenderer.DrawText(
+                        g,
+                        (i + 1).ToString(),
+                        Font,
+                        Rectangle.Round(rect),
+                        current ? UiTheme.Ink : UiTheme.TextFaint,
+                        TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
+                }
             }
 
             AccessibleName = _completed + " of 3 samples captured";
