@@ -18,6 +18,7 @@ UI/UX guide — logo usage, design principles, screens, states, and copy — liv
 | [PHASE2-DESIGN.md](PHASE2-DESIGN.md) | Design of Windows logon integration (service + credential provider) |
 | [SECURITY.md](SECURITY.md) | Threat model, security controls, known limitations |
 | [TEST-PLAN.md](TEST-PLAN.md) | Test strategy, test cases, acceptance criteria |
+| [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md) | Current Phase 1 pass/pending record (no biometric data) |
 | [RISKS.md](RISKS.md) | Risk register with mitigations |
 | [DEV-SETUP.md](DEV-SETUP.md) | Developer environment setup and build/run steps |
 | [DECISIONS.md](DECISIONS.md) | Architecture decision records (ADRs) and open questions |

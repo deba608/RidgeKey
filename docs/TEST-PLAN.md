@@ -1,3 +1,5 @@
+> Current Phase 1 run record: [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
+
 # RidgeKey — Test Plan
 
 ## 1. Strategy
@@ -7,7 +9,7 @@
 | Unit | `RidgeKey.Core`: Matcher, TemplateStore, settings, lock state machine | xUnit/MSTest with fake `IFingerprintDevice` |
 | Integration | Real MFS100 via `Mfs100Device`; service pipe protocol | Test console in `tools/`, manual run (hardware required) |
 | Manual / E2E | Tray app, overlay, lock screen | Test cases below on this laptop |
-| Biometric accuracy | FAR/FRR at chosen threshold | Spike tool, recorded results |
+| Biometric accuracy | FAR/FRR at chosen threshold | `tools/RidgeKey.Calibrate`, recorded results |
 | Phase 2 sandbox | Credential provider with mock service | Hyper-V Windows 11 VM |
 
 CI (optional, GitHub Actions `windows-latest`): build + unit tests only. Hardware tests are local.
@@ -20,6 +22,9 @@ CI (optional, GitHub Actions `windows-latest`): build + unit tests only. Hardwar
 - Record per-attempt score and quality in a local CSV (not committed).
 - Choose threshold with 0 impostor accepts and FRR ≤ 10%. If impossible, prefer 0 FAR and
   record the FRR.
+- Status: a first calibration run started 2026-12-24 (targets 50 genuine / 200 impostor);
+  record the outcome in [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
+  Until it completes, `1400` remains an untuned vendor default.
 
 ### Running the calibration tool
 
@@ -92,3 +97,4 @@ dotnet run --project tools\RidgeKey.Calibrate -- --genuine 50 --impostor 200
 
 Record each run in `docs/test-runs/YYYY-MM-DD-<milestone>.md` (date, build commit, pass/fail per
 case, notes). Do not include biometric data or scores tied to identities of other people.
+Current record: [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).

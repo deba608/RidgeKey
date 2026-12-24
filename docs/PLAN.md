@@ -1,7 +1,10 @@
 # RidgeKey — Project Plan
 
-> Status: Phase 1 implemented; fingerprint lock/unlock verified on hardware. Pending: replug test,
-> accuracy test + threshold calibration, Phase 1 test pass. Phase 2 not started. Last updated: 2026-12-24.
+> Status: Phase 1 implemented; fingerprint lock/unlock, wrong-finger retry, `Use Windows lock`,
+> and single-instance behaviour verified on hardware (see
+> [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md)). Pending: accuracy
+> calibration (first run started), scanner replug test, and remaining Phase 1 test cases.
+> Phase 2 not started. Last updated: 2026-12-24.
 
 ## 1. Goal
 

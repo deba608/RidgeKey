@@ -77,8 +77,9 @@ first): `dotnet run --project tools\RidgeKey.Calibrate`. See
 - [x] Planning and design docs
 - [x] Phase 1 — RidgeKey Lock: tray app, enrollment, encrypted store, lock overlay, keyboard hook, settings
 - [x] Phase 1 — end-to-end fingerprint lock/unlock verified on hardware (MFS100, 2026-12-24)
-- [ ] Phase 1 — scanner unplug/replug test while locked (fix in place, needs a hands-on test)
-- [ ] Phase 1 — accuracy test and match-threshold tuning (default `1400` is not yet calibrated on this scanner)
+- [ ] Phase 1 — scanner unplug/replug test while locked (needs hands-on test)
+- [ ] Phase 1 — accuracy test and match-threshold calibration (M2; first calibration run in progress, default `1400` not yet tuned)
+- [ ] Phase 1 — remaining acceptance cases (key blocking, 5-failure lockout, displays/power, idle) — see [test record](docs/test-runs/2026-12-24-phase1.md)
 - [ ] Phase 2 — Windows sign-in / lock-screen integration (credential provider + verification service)
 
 Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
@@ -111,6 +112,7 @@ To reset, exit RidgeKey and delete `%LOCALAPPDATA%\RidgeKey\`.
 | [docs/PHASE1-DESIGN.md](docs/PHASE1-DESIGN.md) / [docs/PHASE2-DESIGN.md](docs/PHASE2-DESIGN.md) | Component designs |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model |
 | [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | Test cases and exit criteria |
+| [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md) | Phase 1 run record: passed and pending cases, calibration log |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records |
 
 ## License

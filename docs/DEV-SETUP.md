@@ -44,10 +44,11 @@ cd RidgeKey
 ```
 
 ```powershell
-dotnet build RidgeKey.sln -c Debug
+dotnet build RidgeKey.sln -c Release
 ```
 
-(Solution is created at milestone M1; commands apply from then on.)
+Use `-c Debug` for a debug build. Exit the running RidgeKey tray app before rebuilding, because
+Windows locks the app's own DLLs while it runs.
 
 ## 4. SDK Reference
 
@@ -64,19 +65,37 @@ dotnet build -p:MantraSdkDir="D:\Mantra\MFS100Test"
 ## 5. Run
 
 ```powershell
-dotnet run --project src\RidgeKey.App
+dotnet run --project src\RidgeKey.App -c Release
 ```
 
-App data: `%LOCALAPPDATA%\RidgeKey\`. To reset enrollment, exit the app and delete that folder.
+Or launch `src\RidgeKey.App\bin\Release\net48\RidgeKey.exe` (the desktop shortcut points here).
+The app has no main window: use the tray icon (right-click for the menu, double-click to lock).
+The default lock hotkey is `Ctrl+Alt+Shift+L`.
 
-## 6. Tests
+App data: `%LOCALAPPDATA%\RidgeKey\` (`templates.bin`, `settings.ini`, `logs\`, `calibration\`).
+To reset enrollment, exit the app and delete that folder.
+
+## 6. Tests and calibration
 
 ```powershell
-dotnet test
+dotnet test RidgeKey.sln -c Release
 ```
 
-Hardware tests are marked with a `Hardware` category and are skipped unless
-`RIDGEKEY_HARDWARE_TESTS=1` is set.
+Unit tests cover the matcher, threshold advisor, DPAPI template store, settings, and native
+imports. Hardware checks are manual:
+
+```powershell
+# 1. Headless scanner smoke test: exit 0 = connected, 2 = not connected, 3 = error
+.\src\RidgeKey.App\bin\Release\net48\RidgeKey.exe --self-test
+
+# 2. Accuracy / threshold calibration (exit RidgeKey first; uses the scanner interactively)
+dotnet run --project tools\RidgeKey.Calibrate -c Release -- --genuine 50 --impostor 200
+```
+
+The calibration tool records genuine and impostor `MatchISO` scores and recommends a threshold
+with zero false accepts; details and pass criteria are in [TEST-PLAN.md](TEST-PLAN.md) §2.
+Scores stay local in `%LOCALAPPDATA%\RidgeKey\calibration\` and are never committed. The Phase 1
+run record lives in [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
 
 ## 7. Phase 2 VM
 
@@ -92,3 +111,6 @@ Hardware tests are marked with a `Hardware` category and are skipped unless
 | `Init()` returns non-zero | Scanner unplugged or driver missing; check Device Manager |
 | `msvcr120.dll` not found | Install VC++ 2013 x86 redistributable |
 | `MSB3644` reference assemblies for .NET Framework 4.8 not found | Install the 4.8 targeting pack |
+| `MSB3026` / `MSB3027` cannot copy `RidgeKey.Core.dll` | Exit the running RidgeKey tray app, then rebuild |
+| Calibration says RidgeKey is running / no finger enrolled | Exit RidgeKey from the tray, and enroll a finger first |
+| Preferred hotkey taken by another app | RidgeKey falls back to the next candidate; pick another in Settings |
