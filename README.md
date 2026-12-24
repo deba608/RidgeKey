@@ -2,6 +2,9 @@
 
 **RidgeKey** — unlock your Windows laptop with a fingerprint on a **Mantra MFS100** scanner.
 
+Full project details (hardware IDs, installed software, SDK surface, architecture, security
+model, roadmap): [PROJECT.md](PROJECT.md).
+
 ## Status
 
 - [x] Project folder + git repo
