@@ -177,6 +177,8 @@ Provider → KERB_INTERACTIVE_LOGON / MSV1_0 serialization → LSA logon
 
 ## 10. Roadmap
 
+Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](docs/PLAN.md).
+
 - [x] Project folder + git local repo + GitHub private repo
 - [x] Hardware driver + VC++ 2013 x86 runtime + RD Service 1.0.8 installed
 - [ ] Phase 1: scaffold solution and implement RidgeKey Lock

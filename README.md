@@ -5,6 +5,9 @@
 Full project details (hardware IDs, installed software, SDK surface, architecture, security
 model, roadmap): [PROJECT.md](PROJECT.md).
 
+Project plan and design docs: [docs/](docs/README.md) — plan, requirements, phase designs,
+security model, test plan, risks, dev setup, decisions.
+
 ## Status
 
 - [x] Project folder + git repo
