@@ -18,7 +18,7 @@ fingerprint scanner. It has two deliverables:
 | Item | Value |
 |---|---|
 | Local path | `C:\Users\Dev\Desktop\RidgeKey` |
-| GitHub | https://github.com/deba608/RidgeKey (**private**) |
+| GitHub | https://github.com/deba608/RidgeKey (**public**, MIT license) |
 | Remote | `origin` → `https://github.com/deba608/RidgeKey.git` |
 | Default branch | `main` |
 | Owner | `deba608` (`pdebashish608@gmail.com`) |
@@ -179,7 +179,7 @@ Provider → KERB_INTERACTIVE_LOGON / MSV1_0 serialization → LSA logon
 
 Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](docs/PLAN.md).
 
-- [x] Project folder + git local repo + GitHub private repo
+- [x] Project folder + git local repo + GitHub repo (public, MIT)
 - [x] Hardware driver + VC++ 2013 x86 runtime + RD Service 1.0.8 installed
 - [x] Phase 1: scaffold solution and implement RidgeKey Lock
 - [x] Phase 1: enrollment + DPAPI storage (code + unit tests)

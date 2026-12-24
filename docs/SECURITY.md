@@ -54,5 +54,6 @@
 
 ## 6. Reporting
 
-This is a private personal project. Record security issues as GitHub issues in the private
-repo with the label `security`.
+This is a personal open-source project. Report security issues privately through
+**Security → Report a vulnerability** (GitHub private vulnerability reporting) on
+https://github.com/deba608/RidgeKey, not in public issues.

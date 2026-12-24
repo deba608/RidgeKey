@@ -7,12 +7,13 @@
 Planning and design documents for RidgeKey. Hardware facts, installed software and the SDK
 surface live in [../PROJECT.md](../PROJECT.md); these documents build on it. The Phase 1
 UI/UX guide — logo usage, design principles, screens, states, and copy — lives in
-[../README.md](../README.md).
+[UI-GUIDE.md](UI-GUIDE.md).
 
 | Document | Purpose |
 |---|---|
 | [PLAN.md](PLAN.md) | Project plan: scope, milestones, work breakdown, schedule, definition of done |
 | [REQUIREMENTS.md](REQUIREMENTS.md) | Functional and non-functional requirements with IDs |
+| [UI-GUIDE.md](UI-GUIDE.md) | Phase 1 UI/UX: logo, principles, tray, overlay, dialogs, settings, messages |
 | [PHASE1-DESIGN.md](PHASE1-DESIGN.md) | Design of RidgeKey Lock (tray app + lock overlay) |
 | [PHASE2-DESIGN.md](PHASE2-DESIGN.md) | Design of Windows logon integration (service + credential provider) |
 | [SECURITY.md](SECURITY.md) | Threat model, security controls, known limitations |

@@ -35,7 +35,7 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
 ## ADR-004: Reference the Mantra SDK from its install folder, do not commit it
 
 - **Status:** Accepted
-- **Context:** Vendor binary with unclear redistribution terms; repo is private but should stay
+- **Context:** Vendor binary with unclear redistribution terms; repo is public, so it must stay
   clean.
 - **Decision:** MSBuild property `MantraSdkDir` defaulting to
   `C:\Program Files\Mantra\MFS100\Driver\MFS100Test`; reference with `Private=true` so it is
