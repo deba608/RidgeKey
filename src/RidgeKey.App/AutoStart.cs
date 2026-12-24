@@ -1,9 +1,11 @@
 using System;
 using System.Windows.Forms;
 using Microsoft.Win32;
+using RidgeKey.Core;
 
-namespace RidgeKey
+namespace RidgeKey.App
 {
+    /// <summary>Per-user sign-in autostart via HKCU Run (no elevation required).</summary>
     internal static class AutoStart
     {
         private const string RunKeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
@@ -22,7 +24,7 @@ namespace RidgeKey
 
                     if (enabled)
                     {
-                        key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\"");
+                        key.SetValue(ValueName, "\"" + Application.ExecutablePath + "\" --autostart");
                     }
                     else
                     {

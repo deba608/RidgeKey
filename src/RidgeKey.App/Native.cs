@@ -1,7 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 
-namespace RidgeKey
+namespace RidgeKey.App
 {
     internal static class Native
     {
@@ -20,6 +20,7 @@ namespace RidgeKey
         public const int WM_SYSKEYUP = 0x0105;
 
         public const int VK_TAB = 0x09;
+        public const int VK_RETURN = 0x0D;
         public const int VK_SHIFT = 0x10;
         public const int VK_CONTROL = 0x11;
         public const int VK_MENU = 0x12;
@@ -27,6 +28,7 @@ namespace RidgeKey
         public const int VK_SPACE = 0x20;
         public const int VK_LWIN = 0x5B;
         public const int VK_RWIN = 0x5C;
+        public const int VK_L = 0x4C;
         public const int VK_F4 = 0x73;
         public const int VK_LSHIFT = 0xA0;
         public const int VK_RSHIFT = 0xA1;
@@ -34,6 +36,12 @@ namespace RidgeKey
         public const int VK_RCONTROL = 0xA3;
         public const int VK_LMENU = 0xA4;
         public const int VK_RMENU = 0xA5;
+
+        public static readonly IntPtr HWND_TOPMOST = new IntPtr(-1);
+        public const uint SWP_NOSIZE = 0x0001;
+        public const uint SWP_NOMOVE = 0x0002;
+        public const uint SWP_NOACTIVATE = 0x0010;
+        public const uint SWP_SHOWWINDOW = 0x0040;
 
         public delegate IntPtr LowLevelKeyboardProc(int nCode, IntPtr wParam, IntPtr lParam);
 
@@ -70,6 +78,18 @@ namespace RidgeKey
 
         [DllImport("user32.dll")]
         public static extern IntPtr GetModuleHandle(string lpModuleName);
+
+        [DllImport("user32.dll")]
+        public static extern bool LockWorkStation();
+
+        [DllImport("user32.dll")]
+        public static extern bool SetWindowPos(IntPtr hWnd, IntPtr hWndInsertAfter, int x, int y, int cx, int cy, uint uFlags);
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetForegroundWindow();
+
+        [DllImport("user32.dll")]
+        public static extern bool SetForegroundWindow(IntPtr hWnd);
 
         public static bool IsKeyDown(int vk)
         {
