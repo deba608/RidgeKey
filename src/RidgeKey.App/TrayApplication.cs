@@ -62,8 +62,8 @@ namespace RidgeKey.App
 
             _menu = new ContextMenuStrip
             {
-                Renderer = new EnamelMenuRenderer(),
-                BackColor = UiTheme.Panel,
+                Renderer = new MacMenuRenderer(),
+                Font = UiTheme.Text(13f),
                 ForeColor = UiTheme.TextPrimary,
                 ShowImageMargin = false
             };
@@ -465,12 +465,11 @@ namespace RidgeKey.App
             {
                 if (interactive)
                 {
-                    DialogResult answer = MessageBox.Show(
-                        "No fingerprint is enrolled yet.\r\n\r\nEnroll a fingerprint now?",
-                        "RidgeKey",
-                        MessageBoxButtons.YesNo,
-                        MessageBoxIcon.Information);
-                    if (answer == DialogResult.Yes)
+                    if (MacAlert.Confirm(
+                        null,
+                        "No fingerprint is enrolled yet",
+                        "RidgeKey needs at least one fingerprint before it can lock. Enroll one now?",
+                        "Enroll\u2026"))
                     {
                         StartEnrollmentFlow();
                     }
@@ -482,11 +481,10 @@ namespace RidgeKey.App
             bool started = _lockController.Lock();
             if (!started && !_lockController.IsLocked)
             {
-                MessageBox.Show(
-                    "RidgeKey could not start the lock overlay.\r\n\r\nSee the log at %LOCALAPPDATA%\\RidgeKey\\logs for details.",
-                    "RidgeKey",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Error);
+                MacAlert.Inform(
+                    null,
+                    "RidgeKey could not start the lock overlay",
+                    "See the log at %LOCALAPPDATA%\\RidgeKey\\logs for details.");
             }
         }
 
@@ -525,11 +523,10 @@ namespace RidgeKey.App
         {
             if (_store.Fingers.Count >= TemplateStore.MaxFingers)
             {
-                MessageBox.Show(
-                    "The maximum of " + TemplateStore.MaxFingers + " fingerprints is already enrolled.\r\n\r\nOpen Manage Fingerprints to delete one first.",
-                    "RidgeKey",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                MacAlert.Inform(
+                    null,
+                    "All " + TemplateStore.MaxFingers + " fingerprints are already enrolled",
+                    "Open Manage Fingerprints from the tray menu and delete one first.");
                 return;
             }
 
@@ -570,11 +567,10 @@ namespace RidgeKey.App
 
             if (_store.Fingers.Count == 0)
             {
-                MessageBox.Show(
-                    "No fingerprints are enrolled.",
-                    "RidgeKey",
-                    MessageBoxButtons.OK,
-                    MessageBoxIcon.Information);
+                MacAlert.Inform(
+                    null,
+                    "No fingerprints are enrolled",
+                    "Choose Enroll Fingerprint\u2026 from the tray menu to add one.");
                 return;
             }
 
