@@ -184,7 +184,8 @@ Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](d
 - [x] Phase 1: scaffold solution and implement RidgeKey Lock
 - [x] Phase 1: enrollment + DPAPI storage (code + unit tests)
 - [x] Phase 1: lock overlay, hotkey, capture/match loop (code; SDK self-test passes)
-- [ ] Phase 1: test unlock flow on this laptop (needs user's finger + threshold calibration)
+- [x] Phase 1: unlock flow verified on this laptop (2026-12-24: lock, wrong-finger retry, fingerprint unlock, Use Windows lock)
+- [ ] Phase 1: scanner unplug/replug test (TC-1.12/1.13), accuracy test and match-threshold calibration (M2)
 - [ ] Phase 2: verification service + credential provider
 - [ ] Phase 2: registration/uninstall scripts, end-to-end lock-screen test
 
