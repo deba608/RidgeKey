@@ -132,6 +132,17 @@ namespace RidgeKey.Service.Pipes
             return (int)pid;
         }
 
+        public static int ServerProcessId(SafePipeHandle handle)
+        {
+            uint pid;
+            if (!GetNamedPipeServerProcessId(handle, out pid))
+            {
+                throw new Win32Exception(Marshal.GetLastWin32Error());
+            }
+
+            return (int)pid;
+        }
+
         /// <summary>Full Win32 path of a process image; works across WOW64 (returns System32, not SysWOW64).</summary>
         public static string PathOf(int processId)
         {
@@ -160,6 +171,9 @@ namespace RidgeKey.Service.Pipes
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern bool GetNamedPipeClientProcessId(SafePipeHandle pipe, out uint clientProcessId);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        private static extern bool GetNamedPipeServerProcessId(SafePipeHandle pipe, out uint serverProcessId);
 
         [DllImport("kernel32.dll", SetLastError = true)]
         private static extern IntPtr OpenProcess(int desiredAccess, bool inheritHandle, int processId);

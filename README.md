@@ -87,7 +87,7 @@ first): `dotnet run --project tools\RidgeKey.Calibrate`. See
 - [x] Phase 2 (M7) — C++ x64 Credential Provider written and tested against a fake lock screen and service (11 native tests; ADR-012, ADR-013)
 - [ ] Phase 2 (M7) — MSVC build (needs MSVC x64 + Windows 11 SDK), tile image, and test on a real lock screen in a VM
 - [x] Phase 2 (M8) — `scripts/install.ps1`, `scripts/uninstall.ps1`, and [docs/RECOVERY.md](docs/RECOVERY.md) drafted & `-WhatIf` verified (not installed)
-- [ ] Phase 2 (M8) — `RidgeKey.Setup.exe` to check and store the Windows password (not written yet; fingerprint sign-in cannot work without it)
+- [x] Phase 2 (M8) — `RidgeKey.Setup.exe` adds a sign-in fingerprint and checks and stores the Windows password (tested with a fake scanner; not used with the installed service yet)
 - [ ] Phase 2 (M8) — real install/uninstall and Safe Mode recovery test in a VM
 - [ ] Phase 2 (M9) — end-to-end lock-screen test and `v1.0.0` release
 
@@ -95,7 +95,7 @@ Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
 
 ## Phase 2 scripts (preview)
 
-`scripts/install.ps1` and `scripts/uninstall.ps1` manage `RidgeKeyService` and (once M7 is built)
+`scripts/install.ps1` and `scripts/uninstall.ps1` manage `RidgeKeyService`, `RidgeKey.Setup.exe` and (once M7 is built)
 `RidgeKey.CredentialProvider.dll`. You can preview actions safely without Administrator rights:
 
 ```powershell
@@ -104,7 +104,7 @@ Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
 ```
 
 > **Not ready to install.** The provider has never run in the real Windows lock screen, and the
-> setup tool does not exist yet.
+> service and setup tool have never been installed.
 
 Always review [docs/RECOVERY.md](docs/RECOVERY.md) (Safe Mode rollback) and test in a VM before
 registering a Credential Provider on your primary machine.

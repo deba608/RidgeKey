@@ -197,6 +197,26 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
 - **Consequences:** The provider does not work with the console host (ADR-010) or with a mock that is
   not registered as `RidgeKeyService`. The VM mock (TC-2.1) must be installed under that name.
 
+## ADR-014: Setup tool (M8)
+
+- **Status:** Accepted (M8, 2026-12-24)
+- **Context:** `RidgeKey.Setup.exe` handles the Windows password, runs elevated, and may be started
+  with another administrator's account.
+- **Decision:**
+  - The account is the user signed in to the desktop session, not the elevated process user.
+  - `LogonUser` must accept the password **and** return that user's SID before anything is sent. The
+    account name form that Windows accepted is the one stored. A Microsoft account is tried as
+    `MicrosoftAccount\email` first, then by its local name.
+  - Each connection checks that the pipe server process is the running `RidgeKeyService` before any
+    request, as the provider does (ADR-013).
+  - The password window stops after 3 wrong passwords, because each can count as two failed sign-ins
+    towards the Windows account lockout.
+  - It is one window with a state and an action per item, not a wizard, so the same window replaces a
+    changed password or turns fingerprint sign-in off.
+- **Consequences:** The tool cannot talk to the console host (ADR-010). .NET strings cannot be
+  wiped, so the password stays in the tool's memory until it exits. Signing in with the
+  `MicrosoftAccount\email` form is not proven yet (RISKS.md R6).
+
 ## Open Questions
 
 | # | Question | Decide by |

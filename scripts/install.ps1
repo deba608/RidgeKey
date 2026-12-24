@@ -1,20 +1,24 @@
 <#
 .SYNOPSIS
-    Installs RidgeKey Phase 2 components (verification service and optional Credential Provider).
+    Installs RidgeKey Phase 2 components (verification service, setup tool and optional Credential Provider).
 
 .DESCRIPTION
-    Must be run elevated (Administrator). Copies RidgeKey.Service binaries to
+    Must be run elevated (Administrator). Copies RidgeKey.Service and RidgeKey.Setup to
     "C:\Program Files\RidgeKey", prepares "%PROGRAMDATA%\RidgeKey" with restricted
     NTFS ACLs (SYSTEM + Administrators only), and registers/starts the
     RidgeKeyService Windows service (Automatic, Delayed Start).
 
-    If -CredentialProviderDll and -CredentialProviderClsid are provided (once M7
-    is built), also registers the COM Credential Provider DLL for Windows logon.
+    If -CredentialProviderDll and -CredentialProviderClsid are provided,
+    also registers the COM Credential Provider DLL for Windows logon.
     The standard Windows password provider is never disabled.
 
 .PARAMETER ServiceSourceDir
     Folder containing built Release files for RidgeKey.Service.
     Defaults to src\RidgeKey.Service\bin\Release\net48 relative to the repo root.
+
+.PARAMETER SetupSourceDir
+    Folder containing the built Release files for RidgeKey.Setup.
+    Defaults to src\RidgeKey.Setup\bin\Release\net48 relative to the repo root.
 
 .PARAMETER InstallDir
     Target installation folder. Defaults to "C:\Program Files\RidgeKey".
@@ -40,6 +44,7 @@
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High')]
 param(
     [string]$ServiceSourceDir,
+    [string]$SetupSourceDir,
     [string]$InstallDir = 'C:\Program Files\RidgeKey',
     [string]$DataDir = "$env:ProgramData\RidgeKey",
     [string]$CredentialProviderDll,
@@ -87,14 +92,23 @@ if (-not $WhatIfPreference -and -not (Test-IsAdministrator)) {
     throw 'install.ps1 must be run from an elevated (Administrator) PowerShell prompt.'
 }
 
+$repoRoot = Split-Path -Parent $PSScriptRoot
 if ([string]::IsNullOrWhiteSpace($ServiceSourceDir)) {
-    $repoRoot = Split-Path -Parent $PSScriptRoot
     $ServiceSourceDir = Join-Path $repoRoot 'src\RidgeKey.Service\bin\Release\net48'
 }
 
 $serviceExeSource = Join-Path $ServiceSourceDir 'RidgeKey.Service.exe'
 if (-not (Test-Path -LiteralPath $serviceExeSource -PathType Leaf)) {
     throw "RidgeKey.Service.exe not found at '$serviceExeSource'. Build Release first: dotnet build src/RidgeKey.Service/RidgeKey.Service.csproj -c Release"
+}
+
+if ([string]::IsNullOrWhiteSpace($SetupSourceDir)) {
+    $SetupSourceDir = Join-Path $repoRoot 'src\RidgeKey.Setup\bin\Release\net48'
+}
+
+$setupExeSource = Join-Path $SetupSourceDir 'RidgeKey.Setup.exe'
+if (-not (Test-Path -LiteralPath $setupExeSource -PathType Leaf)) {
+    throw "RidgeKey.Setup.exe not found at '$setupExeSource'. Build Release first: dotnet build src/RidgeKey.Setup/RidgeKey.Setup.csproj -c Release"
 }
 
 $registerProvider = -not [string]::IsNullOrWhiteSpace($CredentialProviderDll)
@@ -127,6 +141,13 @@ if ($PSCmdlet.ShouldProcess($InstallDir, "Copy RidgeKey.Service files from '$Ser
     }
 }
 
+# The setup tool uses the service's copies of the shared DLLs, so only its own files are needed.
+$installedSetup = Join-Path $InstallDir 'RidgeKey.Setup.exe'
+if ($PSCmdlet.ShouldProcess($installedSetup, "Copy setup tool from '$SetupSourceDir'")) {
+    Copy-Item -LiteralPath $setupExeSource -Destination $installedSetup -Force
+    Copy-Item -LiteralPath "$setupExeSource.config" -Destination "$installedSetup.config" -Force
+}
+
 # 3. Create restricted data directory
 if ($PSCmdlet.ShouldProcess($DataDir, 'Create data folder and apply SYSTEM + Administrators ACL')) {
     New-Item -ItemType Directory -Path $DataDir -Force | Out-Null
@@ -134,18 +155,26 @@ if ($PSCmdlet.ShouldProcess($DataDir, 'Create data folder and apply SYSTEM + Adm
 }
 
 # 4. Register (or update) RidgeKeyService
+# The quoted path is set through New-Service and CIM, because Windows PowerShell 5.1 drops the
+# quotes when it passes them to sc.exe. An unquoted path with a space is a hijacking risk.
 $installedExe = Join-Path $InstallDir 'RidgeKey.Service.exe'
 $binPathQuoted = '"' + $installedExe + '"'
 if (-not $existingService) {
     if ($PSCmdlet.ShouldProcess($ServiceName, "Create Windows service pointing to $binPathQuoted")) {
-        & sc.exe create $ServiceName binPath= $binPathQuoted start= delayed-auto obj= LocalSystem DisplayName= $ServiceDisplayName | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "sc.exe create failed with exit code $LASTEXITCODE." }
+        # New-Service uses LocalSystem when no credential is given.
+        New-Service -Name $ServiceName -BinaryPathName $binPathQuoted -DisplayName $ServiceDisplayName -StartupType Automatic | Out-Null
     }
 } else {
     if ($PSCmdlet.ShouldProcess($ServiceName, "Update Windows service binPath to $binPathQuoted")) {
-        & sc.exe config $ServiceName binPath= $binPathQuoted start= delayed-auto obj= LocalSystem DisplayName= $ServiceDisplayName | Out-Host
-        if ($LASTEXITCODE -ne 0) { throw "sc.exe config failed with exit code $LASTEXITCODE." }
+        $change = Get-CimInstance -ClassName Win32_Service -Filter "Name='$ServiceName'" |
+            Invoke-CimMethod -MethodName Change -Arguments @{ PathName = $binPathQuoted }
+        if ($change.ReturnValue -ne 0) { throw "Updating the service path failed with code $($change.ReturnValue)." }
     }
+}
+
+if ($PSCmdlet.ShouldProcess($ServiceName, 'Set delayed start, account and display name')) {
+    & sc.exe config $ServiceName start= delayed-auto obj= LocalSystem DisplayName= $ServiceDisplayName | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "sc.exe config failed with exit code $LASTEXITCODE." }
 }
 
 if ($PSCmdlet.ShouldProcess($ServiceName, 'Set service description and failure recovery')) {
@@ -187,6 +216,7 @@ if (-not $NoStart) {
 }
 
 Write-Host 'RidgeKey install complete.'
+Write-Host "Next: run '$installedSetup' to add a fingerprint and store your Windows password."
 if (-not $registerProvider) {
-    Write-Host 'Note: Credential Provider was not registered (no -CredentialProviderDll specified; M7 pending).'
+    Write-Host 'Note: Credential Provider was not registered (no -CredentialProviderDll specified), so the sign-in screen is unchanged.'
 }

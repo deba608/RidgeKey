@@ -7,7 +7,7 @@ using RidgeKey.Service.Protocol;
 
 namespace RidgeKey.Service.Pipes
 {
-    /// <summary>Minimal client for the console smoke test and tests. One connection, sequential requests.</summary>
+    /// <summary>Client for the setup tool, the console smoke test and tests. One connection, sequential requests.</summary>
     public sealed class PipeClient : IDisposable
     {
         private readonly NamedPipeClientStream _pipe;
@@ -15,6 +15,12 @@ namespace RidgeKey.Service.Pipes
         private PipeClient(NamedPipeClientStream pipe)
         {
             _pipe = pipe;
+        }
+
+        /// <summary>Process on the other end, so a caller can check it before sending a password.</summary>
+        public int ServerProcessId
+        {
+            get { return ProcessImage.ServerProcessId(_pipe.SafePipeHandle); }
         }
 
         public static PipeClient Connect(string pipeName, int timeoutMs)
