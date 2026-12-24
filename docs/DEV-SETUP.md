@@ -94,8 +94,11 @@ dotnet run --project tools\RidgeKey.Calibrate -c Release -- --genuine 50 --impos
 
 The calibration tool records genuine and impostor `MatchISO` scores and recommends a threshold
 with zero false accepts; details and pass criteria are in [TEST-PLAN.md](TEST-PLAN.md) §2.
-Scores stay local in `%LOCALAPPDATA%\RidgeKey\calibration\` and are never committed. The Phase 1
-run record lives in [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
+Each accepted read is saved immediately to a CSV under `%LOCALAPPDATA%\RidgeKey\calibration\`
+(local only, never committed). If you stop early or close the window, continue the same CSV
+with `--resume` (e.g. `dotnet run --project tools\RidgeKey.Calibrate -c Release -- --resume
+--genuine 50 --impostor 200`). The Phase 1 run record lives in
+[test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
 
 ## 7. Phase 2 VM
 

@@ -13,6 +13,8 @@ namespace RidgeKey.Calibrate
     /// Accuracy test for TEST-PLAN.md §2: records genuine and impostor MatchISO scores against the
     /// enrolled templates, then recommends a match threshold with zero false accepts.
     /// Scores are written only to %LOCALAPPDATA%\RidgeKey\calibration\ (never to the repo or logs).
+    /// Each accepted read is appended and flushed immediately, and --resume continues the most
+    /// recent CSV, so closing the window never loses recorded attempts.
     /// </summary>
     internal static class Program
     {
@@ -22,6 +24,7 @@ namespace RidgeKey.Calibrate
         {
             int genuineTarget = ReadIntArg(args, "--genuine", 50);
             int impostorTarget = ReadIntArg(args, "--impostor", 200);
+            bool resume = HasFlag(args, "--resume");
 
             Console.OutputEncoding = Encoding.UTF8;
             Console.CancelKeyPress += (s, e) =>
@@ -49,14 +52,28 @@ namespace RidgeKey.Calibrate
             }
 
             AppSettings settings = AppSettings.Load();
-            Console.WriteLine("Enrolled: " + store.Fingers.Count + " finger(s), " + store.TemplateCount + " template(s).");
-            Console.WriteLine("Current threshold: " + settings.MatchThreshold + ", minimum quality: " + settings.MinQuality + ".");
-            Console.WriteLine("Press Ctrl+C at any time to stop and use what was recorded so far.");
-            Console.WriteLine();
-
             var genuine = new List<int>();
             var impostor = new List<int>();
-            var rows = new List<string> { "kind,attempt,quality,best_score" };
+            string resumedFrom = null;
+            if (resume)
+            {
+                resumedFrom = FindLatestCsv();
+                if (resumedFrom == null)
+                {
+                    Console.WriteLine("No earlier calibration CSV found; starting a new one.");
+                }
+                else
+                {
+                    LoadCsv(resumedFrom, genuine, impostor);
+                    Console.WriteLine("Resuming " + Path.GetFileName(resumedFrom) + ": " + genuine.Count +
+                                      " genuine and " + impostor.Count + " impostor attempt(s) already recorded.");
+                }
+            }
+
+            Console.WriteLine("Enrolled: " + store.Fingers.Count + " finger(s), " + store.TemplateCount + " template(s).");
+            Console.WriteLine("Current threshold: " + settings.MatchThreshold + ", minimum quality: " + settings.MinQuality + ".");
+            Console.WriteLine("Progress is saved after every accepted read. Press Ctrl+C to stop early; run with --resume to continue this CSV.");
+            Console.WriteLine();
 
             using (var device = new Mfs100Device())
             {
@@ -67,23 +84,30 @@ namespace RidgeKey.Calibrate
                 }
 
                 var matcher = new Matcher((p, g) => device.MatchIso(p, g));
-
-                Console.WriteLine("STEP 1 of 2 — GENUINE: use your ENROLLED finger " + genuineTarget + " times.");
-                Console.WriteLine("Vary placement a little (slightly left/right, lighter/firmer) like real use.");
-                Collect(device, matcher, store, settings, "genuine", genuineTarget, genuine, rows);
-
-                if (!Cts.IsCancellationRequested)
+                using (var csv = new CsvLog(resumedFrom ?? NewCsvPath(), resumedFrom != null))
                 {
+                    if (genuine.Count < genuineTarget)
+                    {
+                        Console.WriteLine("STEP 1 of 2 — GENUINE: use your ENROLLED finger " + genuineTarget +
+                                          " times (" + (genuineTarget - genuine.Count) + " to go).");
+                        Console.WriteLine("Vary placement a little (slightly left/right, lighter/firmer) like real use.");
+                        Collect(device, matcher, store, settings, "genuine", genuineTarget, genuine, csv);
+                    }
+
+                    if (!Cts.IsCancellationRequested && impostor.Count < impostorTarget)
+                    {
+                        Console.WriteLine();
+                        Console.WriteLine("STEP 2 of 2 — IMPOSTOR: use fingers that are NOT enrolled, " + impostorTarget +
+                                          " times (" + (impostorTarget - impostor.Count) + " to go).");
+                        Console.WriteLine("Rotate through all your other fingers (and other people's, if available).");
+                        Collect(device, matcher, store, settings, "impostor", impostorTarget, impostor, csv);
+                    }
+
                     Console.WriteLine();
-                    Console.WriteLine("STEP 2 of 2 — IMPOSTOR: use fingers that are NOT enrolled, " + impostorTarget + " times.");
-                    Console.WriteLine("Rotate through all your other fingers (and other people's, if available).");
-                    Collect(device, matcher, store, settings, "impostor", impostorTarget, impostor, rows);
+                    Console.WriteLine("Scores saved to " + csv.Path);
                 }
             }
 
-            string csv = SaveCsv(rows);
-            Console.WriteLine();
-            Console.WriteLine("Scores saved to " + csv);
             Report(genuine, impostor, settings);
             return 0;
         }
@@ -96,7 +120,7 @@ namespace RidgeKey.Calibrate
             string kind,
             int target,
             List<int> scores,
-            List<string> rows)
+            CsvLog csv)
         {
             int timeoutMs = Math.Max(2000, settings.CaptureTimeoutSeconds * 1000);
             while (scores.Count < target && !Cts.IsCancellationRequested)
@@ -124,7 +148,7 @@ namespace RidgeKey.Calibrate
 
                 MatchEvaluation evaluation = matcher.Evaluate(result.IsoTemplate, store, settings.MatchThreshold);
                 scores.Add(evaluation.BestScore);
-                rows.Add(kind + "," + scores.Count + "," + result.Quality + "," + evaluation.BestScore);
+                csv.Write(kind, scores.Count, result.Quality, evaluation.BestScore);
                 Console.WriteLine("quality " + result.Quality + ", score " + evaluation.BestScore +
                                   (evaluation.Matched ? " (match at current threshold)" : " (no match at current threshold)"));
 
@@ -195,13 +219,79 @@ namespace RidgeKey.Calibrate
             }
         }
 
-        private static string SaveCsv(List<string> rows)
+        private static string NewCsvPath()
         {
             string dir = Path.Combine(AppPaths.DataDir, "calibration");
             Directory.CreateDirectory(dir);
-            string file = Path.Combine(dir, "calibration-" + DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture) + ".csv");
-            File.WriteAllLines(file, rows);
-            return file;
+            string stamp = DateTime.Now.ToString("yyyyMMdd-HHmmss", CultureInfo.InvariantCulture);
+            string path = Path.Combine(dir, "calibration-" + stamp + ".csv");
+            int n = 2;
+            while (File.Exists(path))
+            {
+                path = Path.Combine(dir, "calibration-" + stamp + "-" + n + ".csv");
+                n++;
+            }
+
+            return path;
+        }
+
+        private static string FindLatestCsv()
+        {
+            string dir = Path.Combine(AppPaths.DataDir, "calibration");
+            if (!Directory.Exists(dir))
+            {
+                return null;
+            }
+
+            string[] files = Directory.GetFiles(dir, "calibration-*.csv");
+            if (files.Length == 0)
+            {
+                return null;
+            }
+
+            Array.Sort(files, (a, b) => File.GetLastWriteTimeUtc(b).CompareTo(File.GetLastWriteTimeUtc(a)));
+            return files[0];
+        }
+
+        private static void LoadCsv(string path, List<int> genuine, List<int> impostor)
+        {
+            try
+            {
+                foreach (string line in File.ReadAllLines(path))
+                {
+                    if (string.IsNullOrWhiteSpace(line) ||
+                        line.StartsWith("kind", StringComparison.OrdinalIgnoreCase))
+                    {
+                        continue;
+                    }
+
+                    string[] parts = line.Split(',');
+                    int quality;
+                    int score;
+                    if (parts.Length < 4 ||
+                        !int.TryParse(parts[2].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out quality) ||
+                        !int.TryParse(parts[3].Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out score))
+                    {
+                        continue;
+                    }
+
+                    string kind = parts[0].Trim();
+                    if (string.Equals(kind, "genuine", StringComparison.OrdinalIgnoreCase))
+                    {
+                        genuine.Add(score);
+                    }
+                    else if (string.Equals(kind, "impostor", StringComparison.OrdinalIgnoreCase))
+                    {
+                        impostor.Add(score);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine("Could not read " + path + ": " + ex.Message);
+                genuine.Clear();
+                impostor.Clear();
+            }
         }
 
         private static int Min(List<int> values)
@@ -244,6 +334,59 @@ namespace RidgeKey.Calibrate
             }
 
             return fallback;
+        }
+
+        private static bool HasFlag(string[] args, string name)
+        {
+            foreach (string arg in args)
+            {
+                if (string.Equals(arg, name, StringComparison.OrdinalIgnoreCase))
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>Appends each accepted attempt to the CSV and flushes it immediately.</summary>
+        private sealed class CsvLog : IDisposable
+        {
+            private readonly StreamWriter _writer;
+
+            public string Path { get; private set; }
+
+            public CsvLog(string path, bool append)
+            {
+                Path = path;
+                bool hasHeader = append && File.Exists(path) && new FileInfo(path).Length > 0;
+                _writer = new StreamWriter(
+                    new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.Read),
+                    new UTF8Encoding(false));
+                if (!hasHeader)
+                {
+                    _writer.WriteLine("kind,attempt,quality,best_score");
+                    _writer.Flush();
+                }
+            }
+
+            public void Write(string kind, int attempt, int quality, int score)
+            {
+                _writer.WriteLine(kind + "," + attempt + "," + quality + "," + score);
+                _writer.Flush();
+            }
+
+            public void Dispose()
+            {
+                try
+                {
+                    _writer.Dispose();
+                }
+                catch
+                {
+                    // Best effort.
+                }
+            }
         }
     }
 }
