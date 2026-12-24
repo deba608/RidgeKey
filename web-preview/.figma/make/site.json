@@ -1,0 +1,10 @@
+{
+  "description": "A laptop lock screen interface for fingerprint-enabled devices, helping users secure access and unlock their computer with biometric authentication.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}

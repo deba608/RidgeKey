@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd "$(dirname "${BASH_SOURCE[0]}")/../.."
+pnpm --dir web-preview run build --mode development
+exec figma make deploy-preview --build-dir web-preview/dist
