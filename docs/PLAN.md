@@ -1,6 +1,6 @@
 # RidgeKey — Project Plan
 
-> Status: Planning complete, Phase 1 not started. Last updated: 2026-12-24.
+> Status: Planning complete; Phase 1 implemented, hardware acceptance testing pending. Last updated: 2026-12-24.
 
 ## 1. Goal
 
@@ -44,7 +44,7 @@ weakening normal Windows sign-in.
 | M1 | Solution scaffold | Solution builds x86; SDK reference loads; `IsConnected()` returns true from a console smoke test | M0 |
 | M2 | Capture + match spike | Capture ISO template; same-finger match score and different-finger score logged for ≥ 20 trials | M1 |
 | M3 | Enrollment | 3-sample enrollment, cross-match check, DPAPI-encrypted store, re-enroll and delete | M2 |
-| M4 | Lock overlay | Tray menu, Ctrl+Alt+L, multi-monitor overlay, keyboard hook, fingerprint unlock | M3 |
+| M4 | Lock overlay | Tray menu, Ctrl+Alt+Shift+L, multi-monitor overlay, keyboard hook, fingerprint unlock | M3 |
 | M5 | Phase 1 hardening | Settings UI, autostart, logging, device unplug/replug, sleep/resume handled; Phase 1 test plan passes | M4 |
 | M6 | Verification service | Service hosts SDK, pipe API with ACL, enroll/verify over IPC | M5 |
 | M7 | Credential provider | Tile on lock screen, triggers verify, serializes credential, password fallback works | M6 |
@@ -67,7 +67,7 @@ weakening normal Windows sign-in.
    - `TemplateStore` with DPAPI CurrentUser + optional entropy.
    - Enrollment wizard: 3 captures, pairwise match, save.
 4. **Lock (M4)**
-   - Tray icon and menu; `RegisterHotKey` for Ctrl+Alt+L.
+   - Tray icon and menu; `RegisterHotKey` for Ctrl+Alt+Shift+L (configurable, with fallback candidates).
    - One overlay form per monitor, TopMost, borderless.
    - `WH_KEYBOARD_LL` hook active only while locked.
    - Background capture loop with cancellation and retry message.

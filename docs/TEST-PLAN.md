@@ -30,7 +30,8 @@ CI (optional, GitHub Actions `windows-latest`): build + unit tests only. Hardwar
 | TC-1.3 | Second app instance | Exits immediately; first instance unaffected |
 | TC-1.4 | Enroll with 3 matching samples | Success; `templates.bin` created, not human-readable |
 | TC-1.5 | Enroll with mismatched samples | Enrollment rejected with message |
-| TC-1.6 | Lock via Ctrl+Alt+L | Overlay on all monitors |
+| TC-1.6 | Lock via Ctrl+Alt+Shift+L | Overlay on all monitors |
+| TC-1.6a | Hotkey registration when preferred one is taken | Logs warning, registers next candidate, tray balloon notice |
 | TC-1.7 | Lock with no template enrolled | Enrollment prompt, no overlay |
 | TC-1.8 | Unlock with enrolled finger | Overlay closes ≤ 2 s |
 | TC-1.9 | Wrong finger | Retry message; overlay stays |

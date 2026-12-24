@@ -9,7 +9,7 @@ Priority: **M** = must, **S** = should, **C** = could.
 | FR-1.1 | M | The app runs in the system tray with menu items: Lock Now, Enroll Fingerprint, Settings, Exit. |
 | FR-1.2 | M | The user can enroll one fingerprint by capturing 3 samples; enrollment fails if samples do not match each other. |
 | FR-1.3 | S | The user can enroll up to 3 fingers and delete any enrolled finger. |
-| FR-1.4 | M | Ctrl+Alt+L and "Lock Now" show a full-screen overlay covering every monitor. |
+| FR-1.4 | M | Ctrl+Alt+Shift+L (configurable; Ctrl+Alt+L optional) and "Lock Now" show a full-screen overlay covering every monitor. |
 | FR-1.5 | M | While locked, Win, Alt+Tab, Alt+F4, Ctrl+Esc and Alt+Esc are blocked. |
 | FR-1.6 | M | While locked, the app captures continuously and unlocks when a capture matches an enrolled template at or above the threshold. |
 | FR-1.7 | M | A failed match shows a retry message without revealing the score. |

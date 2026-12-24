@@ -120,10 +120,10 @@ in an x86 process.
 
 ```
 RidgeKey.App (WinForms tray app, x86)
- ├─ Tray icon / menu: Lock Now, Enroll Fingerprint, Settings, Exit
- ├─ Global hotkey: Ctrl+Alt+L (RegisterHotKey)
+ ├─ Tray icon / menu: Lock Now, Enroll Fingerprint, Manage Fingerprints, Settings, Exit
+ ├─ Global hotkey: Ctrl+Alt+Shift+L by default (RegisterHotKey; configurable with fallback)
  ├─ Enrollment
- │    ├─ Capture 2–3 samples via MANTRA.MFS100 SDK
+ │    ├─ Capture 3 samples via MANTRA.MFS100 SDK
  │    ├─ Verify samples match each other (MatchISO)
  │    └─ Store ISO template encrypted with DPAPI (CurrentUser)
  ├─ Lock overlay
@@ -170,8 +170,8 @@ Provider → KERB_INTERACTIVE_LOGON / MSV1_0 serialization → LSA logon
 
 | Data | Path |
 |---|---|
-| Template + app config | `%LOCALAPPDATA%\RidgeKey\` (planned) |
-| App logs | `%LOCALAPPDATA%\RidgeKey\logs\` (planned) |
+| Template + settings | `%LOCALAPPDATA%\RidgeKey\` (`templates.bin`, `settings.ini`) |
+| App logs | `%LOCALAPPDATA%\RidgeKey\logs\ridgekey-YYYYMMDD.log` |
 | Phase 2 credential blob | `%PROGRAMDATA%\RidgeKey\` (planned) |
 | Mantra RD logs | `C:\ProgramData\mantra\crd\log\` |
 
@@ -181,10 +181,10 @@ Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](d
 
 - [x] Project folder + git local repo + GitHub private repo
 - [x] Hardware driver + VC++ 2013 x86 runtime + RD Service 1.0.8 installed
-- [ ] Phase 1: scaffold solution and implement RidgeKey Lock
-- [ ] Phase 1: enrollment + DPAPI storage
-- [ ] Phase 1: lock overlay, hotkey, capture/match loop
-- [ ] Phase 1: test unlock flow on this laptop
+- [x] Phase 1: scaffold solution and implement RidgeKey Lock
+- [x] Phase 1: enrollment + DPAPI storage (code + unit tests)
+- [x] Phase 1: lock overlay, hotkey, capture/match loop (code; SDK self-test passes)
+- [ ] Phase 1: test unlock flow on this laptop (needs user's finger + threshold calibration)
 - [ ] Phase 2: verification service + credential provider
 - [ ] Phase 2: registration/uninstall scripts, end-to-end lock-screen test
 

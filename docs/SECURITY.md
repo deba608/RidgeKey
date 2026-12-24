@@ -13,7 +13,7 @@
 |---|---|---|
 | Fingerprint templates (ISO) | `%LOCALAPPDATA%\RidgeKey\templates.bin`, `%PROGRAMDATA%\RidgeKey\logon-templates.bin` | High — biometric, cannot be rotated |
 | Windows password (Phase 2) | `%PROGRAMDATA%\RidgeKey\credential.bin` | Critical |
-| Settings | `%LOCALAPPDATA%\RidgeKey\settings.json` | Low (threshold tampering matters — see T5) |
+| Settings | `%LOCALAPPDATA%\RidgeKey\settings.ini` | Low (threshold tampering matters — see T5) |
 | Logs | `...\RidgeKey\logs\` | Low, must not contain the above |
 
 ## 3. Threats

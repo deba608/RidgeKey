@@ -81,8 +81,12 @@ Locked ──N failures / device lost + user choice──▶ FallbackLock (LockW
 - Ctrl+Alt+Del and Win+L cannot be blocked (by design of Windows); documented in SECURITY.md.
 
 ### 2.7 HotkeyWindow
-- Hidden `NativeWindow`, `RegisterHotKey(MOD_CONTROL|MOD_ALT|MOD_NOREPEAT, 'L')`.
-- If registration fails (hotkey taken), notify via balloon tip and allow change in Settings.
+- Hidden `NativeWindow`, `RegisterHotKey` with `MOD_NOREPEAT`; supported choices are
+  `Ctrl+Alt+Shift+L` (default), `Ctrl+Alt+K`, `Ctrl+Alt+Shift+K`, `Ctrl+Alt+L`.
+- Ctrl+Alt+L is **not** the default because AMD Radeon software uses it for performance
+  logging on the target laptop (the OS returned Win32 error 1409 in testing).
+- If the preferred hotkey is taken, RidgeKey logs a warning, registers the next free candidate,
+  shows a balloon notice, and exposes the choice in Settings.
 
 ## 3. Flows
 
@@ -98,17 +102,21 @@ Locked ──N failures / device lost + user choice──▶ FallbackLock (LockW
 2. Each capture: quality check → `Matcher` → success hides overlay; failure increments counter.
 3. Counter ≥ N → `LockWorkStation`, close overlay.
 
-## 4. Settings (`%LOCALAPPDATA%\RidgeKey\settings.json`, not encrypted)
+## 4. Settings (`%LOCALAPPDATA%\RidgeKey\settings.ini`, not encrypted)
+
+Key/value INI-style lines (no sections); unknown keys and malformed lines are ignored and values
+are clamped to safe ranges.
 
 | Key | Default | Notes |
 |---|---|---|
-| `matchThreshold` | from M2 spike | |
-| `minQuality` | from M2 spike | |
-| `captureTimeoutSeconds` | 8 | |
-| `maxFailedAttempts` | 5 | |
-| `hotkey` | `Ctrl+Alt+L` | |
-| `autostart` | `false` | Startup folder shortcut |
-| `lockOnResume` | `false` | |
+| `match_threshold` | 1400 | Vendor sample constant; not yet tuned on this hardware |
+| `min_quality` | 60 | Vendor sample constant; reads below this are ignored, not counted as failures |
+| `capture_timeout_seconds` | 8 | 2–30 |
+| `max_failed_attempts` | 5 | 1–20 |
+| `hotkey` | `Ctrl+Alt+Shift+L` | `Ctrl+Alt+K`, `Ctrl+Alt+Shift+K`, `Ctrl+Alt+L` also supported |
+| `hotkey_enabled` | `true` | |
+| `autostart` | `false` | Per-user `Run` registry entry (`RidgeKey.exe --autostart`) |
+| `lock_on_resume` | `false` | |
 
 ## 5. Logging
 

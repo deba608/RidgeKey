@@ -11,7 +11,7 @@ security model, test plan, risks, dev setup, decisions.
 ## Status
 
 - [x] Project folder + git repo
-- [ ] Phase 1: RidgeKey Lock app (tray icon + global hotkey, full-screen lock overlay, DPAPI-protected template)
+- [ ] Phase 1: RidgeKey Lock app (tray icon + global hotkey, full-screen lock overlay, DPAPI-protected template) — implemented; hardware unlock testing pending
 - [ ] Phase 2: Windows lock-screen integration (Credential Provider + local verification service)
 
 ## Target device

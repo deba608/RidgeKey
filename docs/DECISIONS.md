@@ -4,7 +4,7 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
 
 ## ADR-001: Target .NET Framework 4.8 x86 for SDK-hosting projects
 
-- **Status:** Proposed (confirm in M1)
+- **Status:** Accepted (solution builds and SDK smoke test passes on `net48` x86)
 - **Context:** `MANTRA.MFS100.dll` is a .NET Framework 4.8 x86 assembly with a native x86
   helper. Loading .NET Framework assemblies into .NET 8+/10 sometimes works but is unsupported
   and fails on APIs removed from modern .NET.
@@ -61,6 +61,19 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
 - **Decision:** Native C++ DLL from the Windows SDK V2 sample; no SDK loading inside LogonUI.
 - **Consequences:** Two languages in the repo; the provider stays thin and delegates biometric
   work to the service.
+
+## ADR-007: Default global hotkey is Ctrl+Alt+Shift+L
+
+- **Status:** Accepted
+- **Context:** `RegisterHotKey(Ctrl+Alt+L)` failed with Win32 error 1409 (hotkey already
+  registered) on the target laptop. AMD Radeon software uses Ctrl+Alt+L for performance
+  logging; Ctrl+Alt+K, Ctrl+Alt+Shift+L and Ctrl+Shift+L registered successfully in a probe.
+- **Decision:** Default `hotkey` is `Ctrl+Alt+Shift+L`. Supported options are
+  `Ctrl+Alt+Shift+L`, `Ctrl+Alt+K`, `Ctrl+Alt+Shift+K`, `Ctrl+Alt+L` (user-selectable in
+  Settings). If the preferred choice is taken, try the remaining options in order and show a
+  tray notice; `Lock Now` in the tray menu always works regardless of hotkey state.
+- **Consequences:** Users coming from the original design must use the new default. The tray
+  menu displays the active hotkey. No dependence on AMD or AutoHotkey software.
 
 ## Open Questions
 
