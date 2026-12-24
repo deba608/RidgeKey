@@ -10,9 +10,10 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22D3EE"></a>
+  <img alt="Version: 0.2.0" src="https://img.shields.io/badge/version-0.2.0-0EA5E9">
   <img alt="Platform: Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0D1B2E">
   <img alt=".NET Framework 4.8 x86" src="https://img.shields.io/badge/.NET%20Framework-4.8%20x86-512BD4">
-  <img alt="Status: Phase 1 working" src="https://img.shields.io/badge/status-Phase%201%20working-34D399">
+  <img alt="Status: Phase 2 in progress" src="https://img.shields.io/badge/status-Phase%202%20in%20progress-34D399">
 </p>
 
 RidgeKey is a small Windows tray app that puts a full-screen lock overlay over every monitor
@@ -76,13 +77,32 @@ first): `dotnet run --project tools\RidgeKey.Calibrate`. See
 
 - [x] Planning and design docs
 - [x] Phase 1 — RidgeKey Lock: tray app, enrollment, encrypted store, lock overlay, keyboard hook, settings
-- [x] Phase 1 — end-to-end fingerprint lock/unlock verified on hardware (MFS100, 2026-12-24)
+- [x] Phase 1 — end-to-end fingerprint lock/unlock verified on hardware (MFS100, 2026-12-24; tagged [`v0.1.0`](https://github.com/deba608/RidgeKey/releases/tag/v0.1.0))
+- [x] Phase 1 — macOS-style UI refresh (`feat/macos-ui` merged into `main`)
 - [ ] Phase 1 — scanner unplug/replug test while locked (needs hands-on test)
-- [ ] Phase 1 - accuracy test and match-threshold calibration (M2) - **skipped by owner** on 2026-12-24; default `1400` remains untuned (calibration tool available)
-- [ ] Phase 1 - remaining acceptance cases (scanner unplug/replug, key blocking, 5-failure lockout, displays/power, idle) - see [test record](docs/test-runs/2026-12-24-phase1.md)
-- [ ] Phase 2 — Windows sign-in / lock-screen integration (credential provider + verification service)
+- [ ] Phase 1 — accuracy test and match-threshold calibration (M2) — **skipped by owner** on 2026-12-24; default `1400` remains untuned (calibration tool available)
+- [ ] Phase 1 — remaining acceptance cases (scanner unplug/replug, key blocking, 5-failure lockout, displays/power, idle) — see [test record](docs/test-runs/2026-12-24-phase1.md)
+- [x] Phase 2 (M6) — `RidgeKey.Service` built and unit-tested (54 tests; console host only, not installed)
+- [ ] Phase 2 (M6) — enroll/verify hardware smoke test over the named pipe
+- [x] Phase 2 (M7) — C++ x64 Credential Provider scaffold created (CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}`, ADR-012)
+- [ ] Phase 2 (M7) — compile & test `RidgeKey.CredentialProvider.dll` (requires MSVC x64 + Windows 11 SDK)
+- [x] Phase 2 (M8) — `scripts/install.ps1`, `scripts/uninstall.ps1`, and [docs/RECOVERY.md](docs/RECOVERY.md) drafted & `-WhatIf` verified (not installed)
+- [ ] Phase 2 (M9) — end-to-end lock-screen test and `v1.0.0` release
 
 Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
+
+## Phase 2 scripts (preview)
+
+`scripts/install.ps1` and `scripts/uninstall.ps1` manage `RidgeKeyService` and (once M7 is built)
+`RidgeKey.CredentialProvider.dll`. You can preview actions safely without Administrator rights:
+
+```powershell
+.\scripts\install.ps1 -WhatIf
+.\scripts\uninstall.ps1 -WhatIf
+```
+
+Always review [docs/RECOVERY.md](docs/RECOVERY.md) (Safe Mode rollback) and test in a VM before
+registering a Credential Provider on your primary machine.
 
 ## Security
 
@@ -110,6 +130,8 @@ To reset, exit RidgeKey and delete `%LOCALAPPDATA%\RidgeKey\`.
 | [docs/PLAN.md](docs/PLAN.md) | Scope, milestones, schedule |
 | [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and non-functional requirements |
 | [docs/PHASE1-DESIGN.md](docs/PHASE1-DESIGN.md) / [docs/PHASE2-DESIGN.md](docs/PHASE2-DESIGN.md) | Component designs |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | Phase 2 uninstall & Safe Mode recovery guide |
+| [src/RidgeKey.CredentialProvider/README.md](src/RidgeKey.CredentialProvider/README.md) | M7 C++ Credential Provider build & install notes |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model |
 | [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | Test cases and exit criteria |
 | [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md) | Phase 1 run record: passed and pending cases, calibration log |
