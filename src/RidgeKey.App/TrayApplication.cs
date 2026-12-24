@@ -27,7 +27,7 @@ namespace RidgeKey.App
         private readonly ToolStripMenuItem _exitItem;
         private readonly HotkeyWindow _hotkey;
         private readonly LockController _lockController;
-        private readonly Timer _pollTimer;
+        private readonly System.Windows.Forms.Timer _pollTimer;
         private readonly Icon _appIcon;
         private readonly bool _ownsAppIcon;
         private readonly bool _storeLoadFailed;
@@ -99,7 +99,7 @@ namespace RidgeKey.App
 
             _lockController = new LockController(_device, _settings, () => _store);
 
-            _pollTimer = new Timer();
+            _pollTimer = new System.Windows.Forms.Timer();
             _pollTimer.Interval = 2000;
             _pollTimer.Tick += OnPollTick;
 
