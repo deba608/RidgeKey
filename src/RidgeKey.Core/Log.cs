@@ -27,7 +27,20 @@ namespace RidgeKey.Core
         {
             if (ex != null)
             {
-                Write("ERROR", message + " :: " + ex.GetType().Name + ": " + ex.Message);
+                // Exception text and stack frames only; callers must never put secrets in messages.
+                var sb = new System.Text.StringBuilder(message);
+                for (Exception e = ex; e != null; e = e.InnerException)
+                {
+                    sb.Append(" :: ").Append(e.GetType().Name).Append(": ").Append(e.Message);
+                }
+
+                Exception root = ex.GetBaseException();
+                if (!string.IsNullOrEmpty(root.StackTrace))
+                {
+                    sb.Append(Environment.NewLine).Append(root.StackTrace);
+                }
+
+                Write("ERROR", sb.ToString());
             }
             else
             {

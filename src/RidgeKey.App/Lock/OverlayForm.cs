@@ -65,9 +65,9 @@ namespace RidgeKey.App
             BackColor = UiTheme.BackgroundTop;
             ForeColor = UiTheme.TextPrimary;
             Text = "RidgeKey Lock";
-            Bounds = screen.Bounds;
             Padding = Padding.Empty;
 
+            // Create child controls before setting Bounds: the resize fires OnResize -> LayoutControls.
             _windowsLockButton = new PillButton
             {
                 Name = "WindowsLockButton",
@@ -94,6 +94,8 @@ namespace RidgeKey.App
             _timer = new Timer();
             _timer.Interval = 1000;
             _timer.Tick += OnTimerTick;
+
+            Bounds = screen.Bounds;
         }
 
         protected override CreateParams CreateParams
@@ -241,6 +243,11 @@ namespace RidgeKey.App
 
         private void LayoutControls()
         {
+            if (_windowsLockButton == null)
+            {
+                return;
+            }
+
             float s = _scale;
             int bw = (int)Math.Round(214f * s);
             int bh = (int)Math.Round(44f * s);
