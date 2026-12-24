@@ -47,6 +47,7 @@ namespace RidgeKey.Core.Tests
             Assert.False(settings.AutoStart);
             Assert.True(settings.HotKeyEnabled);
             Assert.False(settings.LockOnResume);
+            Assert.Equal("Ctrl+Alt+Shift+L", settings.HotKey);
         }
 
         [Fact]
@@ -56,6 +57,7 @@ namespace RidgeKey.Core.Tests
 
             Assert.Equal(1400, settings.MatchThreshold);
             Assert.Equal(60, settings.MinQuality);
+            Assert.Equal("Ctrl+Alt+Shift+L", settings.HotKey);
         }
 
         [Fact]
@@ -69,6 +71,7 @@ namespace RidgeKey.Core.Tests
                 MaxFailedAttempts = 3,
                 AutoStart = true,
                 HotKeyEnabled = false,
+                HotKey = "Ctrl+Alt+K",
                 LockOnResume = true
             };
 
@@ -81,6 +84,7 @@ namespace RidgeKey.Core.Tests
             Assert.Equal(3, loaded.MaxFailedAttempts);
             Assert.True(loaded.AutoStart);
             Assert.False(loaded.HotKeyEnabled);
+            Assert.Equal("Ctrl+Alt+K", loaded.HotKey);
             Assert.True(loaded.LockOnResume);
         }
 
@@ -97,6 +101,7 @@ namespace RidgeKey.Core.Tests
                 "max_failed_attempts=99",
                 "autostart=yes",
                 "hotkey_enabled=0",
+                "hotkey=bogus",
                 "lock_on_resume=true"
             });
 
@@ -108,6 +113,7 @@ namespace RidgeKey.Core.Tests
             Assert.Equal(20, loaded.MaxFailedAttempts);
             Assert.False(loaded.AutoStart);
             Assert.False(loaded.HotKeyEnabled);
+            Assert.Equal("Ctrl+Alt+Shift+L", loaded.HotKey);
             Assert.True(loaded.LockOnResume);
         }
     }

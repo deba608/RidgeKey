@@ -37,7 +37,8 @@ namespace RidgeKey.App
         private bool _dialogActive;
         private bool _disposed;
         private bool _exiting;
-        private bool _hotkeyWarned;
+        private string _effectiveHotkey;
+        private string _hotkeyNotice;
 
         public TrayApplication(AppSettings settings, IFingerprintDevice device, bool quietStartup)
         {
@@ -62,7 +63,6 @@ namespace RidgeKey.App
             _menu = new ContextMenuStrip();
             _statusItem = new ToolStripMenuItem("Scanner: checking…") { Enabled = false };
             _lockItem = new ToolStripMenuItem("Lock Now", null, OnLockNow);
-            _lockItem.ShortcutKeyDisplayString = "Ctrl+Alt+L";
             _enrollItem = new ToolStripMenuItem("Enroll Fingerprint…", null, OnEnroll);
             _manageItem = new ToolStripMenuItem("Manage Fingerprints…", null, OnManage);
             _settingsItem = new ToolStripMenuItem("Settings…", null, OnSettings);
@@ -88,11 +88,6 @@ namespace RidgeKey.App
 
             _hotkey = new HotkeyWindow();
             _hotkey.HotkeyPressed += OnHotkeyPressed;
-            bool hotkeyOk = _hotkey.Register(_settings.HotKeyEnabled);
-            if (_settings.HotKeyEnabled && !hotkeyOk)
-            {
-                _hotkeyWarned = true;
-            }
 
             _device.Attached += OnDeviceConnectionChanged;
             _device.Detached += OnDeviceConnectionChanged;
@@ -106,6 +101,7 @@ namespace RidgeKey.App
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
             UpdateMenuState();
+            ConfigureHotkey(false);
         }
 
         /// <summary>Show the tray icon, check the scanner, and start background polling.</summary>
@@ -123,9 +119,9 @@ namespace RidgeKey.App
             {
                 ShowBalloon("Scanner not connected", "Plug in the MFS100 scanner. RidgeKey stays in the tray and will detect it automatically.", ToolTipIcon.Warning);
             }
-            else if (_hotkeyWarned)
+            else if (!string.IsNullOrEmpty(_hotkeyNotice))
             {
-                ShowBalloon("Ctrl+Alt+L unavailable", "Another app already owns Ctrl+Alt+L. Use Lock Now from the tray menu instead.", ToolTipIcon.Warning);
+                ShowBalloon("Global hotkey notice", _hotkeyNotice, ToolTipIcon.Warning);
             }
             else if (!_quietStartup)
             {
@@ -135,7 +131,7 @@ namespace RidgeKey.App
                 }
                 else
                 {
-                    ShowBalloon("RidgeKey is ready", "Press Ctrl+Alt+L or choose Lock Now from the tray menu to lock.", ToolTipIcon.Info);
+                    ShowBalloon("RidgeKey is ready", LockHint(), ToolTipIcon.Info);
                 }
             }
         }
@@ -352,6 +348,69 @@ namespace RidgeKey.App
             _enrollItem.Enabled = true;
             _manageItem.Enabled = true;
             _manageItem.Text = fingers > 0 ? "Manage Fingerprints (" + fingers + ")…" : "Manage Fingerprints…";
+            _lockItem.ShortcutKeyDisplayString = string.IsNullOrEmpty(_effectiveHotkey) ? string.Empty : _effectiveHotkey;
+        }
+
+        private string LockHint()
+        {
+            return string.IsNullOrEmpty(_effectiveHotkey)
+                ? "Choose Lock Now from the tray menu to lock."
+                : "Press " + _effectiveHotkey + " or choose Lock Now from the tray menu to lock.";
+        }
+
+        /// <summary>
+        /// Registers the preferred hotkey, falling back through the supported list when another
+        /// program already owns it. On this laptop Ctrl+Alt+L is claimed by AMD Radeon software
+        /// (performance logging), which is why the default is Ctrl+Alt+Shift+L.
+        /// </summary>
+        private void ConfigureHotkey(bool notifyBalloon)
+        {
+            _hotkeyNotice = null;
+            if (!_settings.HotKeyEnabled)
+            {
+                _hotkey.Unregister();
+                _effectiveHotkey = null;
+                UpdateMenuState();
+                return;
+            }
+
+            string preferred = HotKeyCatalog.Normalize(_settings.HotKey) ?? HotKeyCatalog.Default;
+            foreach (string candidate in HotKeyCatalog.Candidates(preferred))
+            {
+                uint modifiers;
+                uint virtualKey;
+                if (!HotKeyCatalog.TryParse(candidate, out modifiers, out virtualKey))
+                {
+                    continue;
+                }
+
+                if (_hotkey.Register(modifiers, virtualKey))
+                {
+                    _effectiveHotkey = candidate;
+                    if (!string.Equals(candidate, preferred, StringComparison.OrdinalIgnoreCase))
+                    {
+                        _hotkeyNotice = preferred + " is already in use by another app. RidgeKey is using " + candidate + " instead. You can change it in Settings.";
+                        Log.Warn("Preferred hotkey " + preferred + " is already in use; registered " + candidate + " instead.");
+                        if (notifyBalloon)
+                        {
+                            ShowBalloon("Hotkey changed", _hotkeyNotice, ToolTipIcon.Warning);
+                        }
+                    }
+
+                    UpdateMenuState();
+                    return;
+                }
+            }
+
+            _effectiveHotkey = null;
+            _hotkeyNotice = "No supported global hotkey could be registered. Use Lock Now from the tray menu, or choose another hotkey in Settings.";
+            Log.Warn("No supported global hotkey could be registered (preferred " + preferred + ").");
+            if (notifyBalloon)
+            {
+                ShowBalloon("Hotkey unavailable", _hotkeyNotice, ToolTipIcon.Warning);
+            }
+
+            UpdateMenuState();
         }
 
         private void ShowBalloon(string title, string text, ToolTipIcon icon)
@@ -492,7 +551,7 @@ namespace RidgeKey.App
             UpdateMenuState();
             if (enrolled)
             {
-                ShowBalloon("Fingerprint enrolled", "RidgeKey can now unlock with this fingerprint. Press Ctrl+Alt+L to lock.", ToolTipIcon.Info);
+                ShowBalloon("Fingerprint enrolled", "RidgeKey can now unlock with this fingerprint. " + LockHint(), ToolTipIcon.Info);
             }
         }
 
@@ -572,17 +631,8 @@ namespace RidgeKey.App
         private void ApplySettings()
         {
             AutoStart.Set(_settings.AutoStart);
-
-            bool registered = _hotkey.Register(_settings.HotKeyEnabled);
-            if (_settings.HotKeyEnabled && !registered)
-            {
-                Log.Warn("Ctrl+Alt+L hotkey could not be registered after settings update.");
-                ShowBalloon("Ctrl+Alt+L unavailable", "Another app is using the hotkey. Use Lock Now from the tray menu.", ToolTipIcon.Warning);
-            }
-            else
-            {
-                Log.Info("Settings updated; hotkey " + (_settings.HotKeyEnabled ? "enabled" : "disabled") + ".");
-            }
+            ConfigureHotkey(true);
+            Log.Info("Settings applied; hotkey " + (_settings.HotKeyEnabled ? "enabled" : "disabled") + ".");
         }
 
         private void OnExit(object sender, EventArgs e)

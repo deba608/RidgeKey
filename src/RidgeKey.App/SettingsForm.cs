@@ -13,6 +13,7 @@ namespace RidgeKey.App
         private readonly NumericUpDown _qualityBox;
         private readonly NumericUpDown _timeoutBox;
         private readonly NumericUpDown _attemptsBox;
+        private readonly ComboBox _hotkeyCombo;
         private readonly CheckBox _resumeCheck;
         private readonly CheckBox _autostartCheck;
         private readonly CheckBox _hotkeyCheck;
@@ -81,14 +82,30 @@ namespace RidgeKey.App
                 262,
                 _attemptsBox);
 
-            _resumeCheck = MakeCheckBox("Lock automatically when Windows resumes from sleep", 330);
+            _hotkeyCombo = new ComboBox
+            {
+                Bounds = new Rectangle(350, 320, 162, 30),
+                DropDownStyle = ComboBoxStyle.DropDownList,
+                Font = UiTheme.Font(10f),
+                BackColor = Color.White,
+                ForeColor = Color.FromArgb(15, 23, 42)
+            };
+            _hotkeyCombo.Items.AddRange(HotKeyCatalog.Options);
+            Controls.Add(_hotkeyCombo);
+            AddSettingRow(
+                "Global hotkey",
+                "Used to lock. If another app owns it, RidgeKey tries the next option.",
+                314,
+                _hotkeyCombo);
+
+            _hotkeyCheck = MakeCheckBox("Enable the global hotkey", 376);
+            Controls.Add(_hotkeyCheck);
+
+            _resumeCheck = MakeCheckBox("Lock automatically when Windows resumes from sleep", 414);
             Controls.Add(_resumeCheck);
 
-            _autostartCheck = MakeCheckBox("Start RidgeKey when I sign in", 370);
+            _autostartCheck = MakeCheckBox("Start RidgeKey when I sign in", 452);
             Controls.Add(_autostartCheck);
-
-            _hotkeyCheck = MakeCheckBox("Enable the Ctrl+Alt+L global hotkey", 410);
-            Controls.Add(_hotkeyCheck);
 
             var resetButton = new PillButton
             {
@@ -204,6 +221,12 @@ namespace RidgeKey.App
             _resumeCheck.Checked = s.LockOnResume;
             _autostartCheck.Checked = s.AutoStart;
             _hotkeyCheck.Checked = s.HotKeyEnabled;
+            string hotkey = HotKeyCatalog.Normalize(s.HotKey) ?? HotKeyCatalog.Default;
+            _hotkeyCombo.SelectedItem = hotkey;
+            if (_hotkeyCombo.SelectedIndex < 0)
+            {
+                _hotkeyCombo.SelectedItem = HotKeyCatalog.Default;
+            }
         }
 
         private static int Clamp(int value, int min, int max)
@@ -226,6 +249,7 @@ namespace RidgeKey.App
             _settings.LockOnResume = _resumeCheck.Checked;
             _settings.AutoStart = _autostartCheck.Checked;
             _settings.HotKeyEnabled = _hotkeyCheck.Checked;
+            _settings.HotKey = (_hotkeyCombo.SelectedItem as string) ?? HotKeyCatalog.Default;
 
             try
             {

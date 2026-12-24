@@ -10,6 +10,7 @@ namespace RidgeKey.Core
         public const int DefaultMinQuality = 60;
         public const int DefaultCaptureTimeoutSeconds = 8;
         public const int DefaultMaxFailedAttempts = 5;
+        public const string DefaultHotKey = "Ctrl+Alt+Shift+L";
 
         /// <summary>MatchISO score (0-10000 scale) required to unlock. Higher is stricter.</summary>
         public int MatchThreshold { get; set; }
@@ -27,6 +28,12 @@ namespace RidgeKey.Core
 
         public bool LockOnResume { get; set; }
 
+        /// <summary>
+        /// Preferred global hotkey. Defaults to Ctrl+Alt+Shift+L because AMD Radeon software
+        /// claims Ctrl+Alt+L for performance logging on the target laptop.
+        /// </summary>
+        public string HotKey { get; set; }
+
         public AppSettings()
         {
             ResetDefaults();
@@ -41,6 +48,7 @@ namespace RidgeKey.Core
             AutoStart = false;
             HotKeyEnabled = true;
             LockOnResume = false;
+            HotKey = DefaultHotKey;
         }
 
         public static AppSettings Load(string path = null)
@@ -112,6 +120,14 @@ namespace RidgeKey.Core
                         case "lock_on_resume":
                             settings.LockOnResume = boolValue;
                             break;
+                        case "hotkey":
+                            string hotkey = NormalizeHotKey(value);
+                            if (hotkey != null)
+                            {
+                                settings.HotKey = hotkey;
+                            }
+
+                            break;
                     }
                 }
             }
@@ -144,7 +160,8 @@ namespace RidgeKey.Core
                     "max_failed_attempts=" + MaxFailedAttempts.ToString(CultureInfo.InvariantCulture),
                     "autostart=" + (AutoStart ? "1" : "0"),
                     "hotkey_enabled=" + (HotKeyEnabled ? "1" : "0"),
-                    "lock_on_resume=" + (LockOnResume ? "1" : "0")
+                    "lock_on_resume=" + (LockOnResume ? "1" : "0"),
+                    "hotkey=" + (NormalizeHotKey(HotKey) ?? DefaultHotKey)
                 });
             }
             catch (Exception ex)
@@ -152,6 +169,31 @@ namespace RidgeKey.Core
                 Log.Warn("Settings save failed: " + ex.Message);
                 throw;
             }
+        }
+
+        private static string NormalizeHotKey(string value)
+        {
+            if (string.Equals(value, "Ctrl+Alt+L", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ctrl+Alt+L";
+            }
+
+            if (string.Equals(value, "Ctrl+Alt+Shift+L", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ctrl+Alt+Shift+L";
+            }
+
+            if (string.Equals(value, "Ctrl+Alt+K", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ctrl+Alt+K";
+            }
+
+            if (string.Equals(value, "Ctrl+Alt+Shift+K", StringComparison.OrdinalIgnoreCase))
+            {
+                return "Ctrl+Alt+Shift+K";
+            }
+
+            return null;
         }
     }
 }

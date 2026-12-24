@@ -35,7 +35,7 @@ namespace RidgeKey.App
             CreateHandle(cp);
         }
 
-        public bool Register(bool enabled)
+        public bool Register(uint modifiers, uint virtualKey)
         {
             if (_disposed)
             {
@@ -43,23 +43,19 @@ namespace RidgeKey.App
             }
 
             Unregister();
-            if (!enabled)
-            {
-                return true;
-            }
 
             bool ok = Native.RegisterHotKey(
                 Handle,
                 HotkeyId,
-                Native.MOD_CONTROL | Native.MOD_ALT | Native.MOD_NOREPEAT,
-                (uint)Keys.L);
+                modifiers | Native.MOD_NOREPEAT,
+                virtualKey);
             if (ok)
             {
                 _registered = true;
             }
             else
             {
-                Log.Warn("Could not register Ctrl+Alt+L global hotkey (Win32 " + Marshal.GetLastWin32Error() + ").");
+                Log.Warn("Could not register global hotkey (Win32 " + Marshal.GetLastWin32Error() + ").");
             }
 
             return ok;
