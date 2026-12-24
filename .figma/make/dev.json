@@ -1,0 +1,4 @@
+{
+  "installOn": ["web-preview/package.json", "web-preview/pnpm-lock.yaml"],
+  "restartOn": []
+}
