@@ -12,7 +12,7 @@
   <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-22D3EE"></a>
   <img alt="Platform: Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0D1B2E">
   <img alt=".NET Framework 4.8 x86" src="https://img.shields.io/badge/.NET%20Framework-4.8%20x86-512BD4">
-  <img alt="Status: Phase 1 in testing" src="https://img.shields.io/badge/status-Phase%201%20in%20testing-FBBF24">
+  <img alt="Status: Phase 1 working" src="https://img.shields.io/badge/status-Phase%201%20working-34D399">
 </p>
 
 RidgeKey is a small Windows tray app that puts a full-screen lock overlay over every monitor
@@ -72,7 +72,9 @@ Full setup and troubleshooting: [docs/DEV-SETUP.md](docs/DEV-SETUP.md).
 
 - [x] Planning and design docs
 - [x] Phase 1 — RidgeKey Lock: tray app, enrollment, encrypted store, lock overlay, keyboard hook, settings
-- [ ] Phase 1 — end-to-end fingerprint unlock test on hardware and match-threshold tuning
+- [x] Phase 1 — end-to-end fingerprint lock/unlock verified on hardware (MFS100, 2026-12-24)
+- [ ] Phase 1 — scanner unplug/replug test while locked (fix in place, needs a hands-on test)
+- [ ] Phase 1 — accuracy test and match-threshold tuning (default `1400` is not yet calibrated on this scanner)
 - [ ] Phase 2 — Windows sign-in / lock-screen integration (credential provider + verification service)
 
 Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
