@@ -22,6 +22,9 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\RidgeKey.Core\RidgeKey.Core.csproj" />
+    <ProjectReference Include="..\..\src\RidgeKey.App\RidgeKey.App.csproj" />
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
     <Reference Include="MANTRA.MFS100">
       <HintPath>$(MantraSdkDir)\MANTRA.MFS100.dll</HintPath>
       <Private>true</Private>
