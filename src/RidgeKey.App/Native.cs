@@ -76,7 +76,8 @@ namespace RidgeKey.App
         [DllImport("user32.dll")]
         public static extern short GetAsyncKeyState(int vKey);
 
-        [DllImport("user32.dll")]
+        // GetModuleHandle lives in kernel32.dll, not user32.dll.
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
         public static extern IntPtr GetModuleHandle(string lpModuleName);
 
         [DllImport("user32.dll")]
