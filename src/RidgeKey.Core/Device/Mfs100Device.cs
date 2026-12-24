@@ -32,6 +32,11 @@ namespace RidgeKey.Core
         private bool _disposed;
         private bool _initFailureLogged;
         private volatile bool _connected;
+
+        // Set when the scanner is unplugged or reports "not initialized": the SDK session is
+        // stale after a replug, so the next refresh calls Uninit() + Init() again.
+        private volatile bool _reinitRequired;
+        private volatile bool _resetting;
         private volatile ScannerInfo _info = new ScannerInfo { Make = "MANTRA", Model = "MFS100" };
 
         public Mfs100Device()
@@ -195,6 +200,30 @@ namespace RidgeKey.Core
             if (_disposed)
             {
                 return false;
+            }
+
+            if (_reinitRequired)
+            {
+                _reinitRequired = false;
+                if (_initialized)
+                {
+                    _resetting = true;
+                    try
+                    {
+                        _sdk.Uninit();
+                    }
+                    catch
+                    {
+                        // The device may already be gone; Init below decides the state.
+                    }
+                    finally
+                    {
+                        _resetting = false;
+                    }
+
+                    _initialized = false;
+                    Log.Info("MFS100 session reset; re-initializing the SDK.");
+                }
             }
 
             if (!_initialized)
@@ -373,6 +402,7 @@ namespace RidgeKey.Core
             if (rc == ErrNoDevice || rc == ErrNotInitialized || rc == ErrSyncProblem)
             {
                 _connected = false;
+                _reinitRequired = true;
                 return CaptureResult.Fail(CaptureOutcome.Disconnected, rc, "Scanner disconnected.");
             }
 
@@ -432,6 +462,11 @@ namespace RidgeKey.Core
             }
 
             _connected = false;
+            if (!_resetting)
+            {
+                _reinitRequired = true;
+            }
+
             EventHandler handler = Detached;
             if (handler != null)
             {
