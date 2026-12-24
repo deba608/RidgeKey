@@ -298,8 +298,11 @@ namespace RidgeKey.App
             }
 
             float pad = 22f * scale;
-            float lampD = 20f * scale;
-            DrawLamp(g, new PointF(rect.X + pad + lampD / 2f, rect.Y + rect.Height / 2f), lampD, tone == StatusTone.Normal ? Accent : (tone == StatusTone.Muted ? HairlineStrong : Enamel));
+            float plate = Math.Min(rect.Height - 16f * scale, 44f * scale);
+            float plateX = rect.X + (rect.Height - plate) / 2f;
+            DrawPictogramPlate(g, new RectangleF(plateX, rect.Y + (rect.Height - plate) / 2f, plate, plate), tone, scale);
+            float lampD = plate;
+            pad = plateX - rect.X;
 
             string counter = null;
             string[] lines = text.Replace("\r\n", "\n").Split('\n');
@@ -371,6 +374,87 @@ namespace RidgeKey.App
                     ink,
                     ground,
                     TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak);
+            }
+
+            g.SmoothingMode = oldMode;
+        }
+
+        /// <summary>Width the band needs to show its first line without truncation.</summary>
+        public static float MeasureStatusBand(Graphics g, string text, Font titleFont, float height, float scale)
+        {
+            string first = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n')[0];
+            float extra = 0f;
+            Match match = CounterPattern.Match(first);
+            if (match.Success)
+            {
+                Size cs = TextRenderer.MeasureText(g, match.Groups[1].Value, titleFont, Size.Empty, TextFormatFlags.NoPadding);
+                extra = cs.Width + 24f * scale + 14f * scale;
+                first = first.Substring(0, match.Index);
+            }
+
+            Size ts = TextRenderer.MeasureText(g, first, titleFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
+            float plate = Math.Min(height - 16f * scale, 44f * scale);
+            float pad = (height - plate) / 2f;
+            return pad + plate + 16f * scale + ts.Width + extra + pad + 8f * scale;
+        }
+
+        /// <summary>
+        /// Wayfinding pictogram inset: a dark plate carrying a drawn symbol for the aspect, so the
+        /// state reads without colour: fingerprint (proceed), ! (caution), x (stop), tick (clear), dots (idle).
+        /// </summary>
+        public static void DrawPictogramPlate(Graphics g, RectangleF plate, StatusTone tone, float scale)
+        {
+            var oldMode = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (GraphicsPath path = RoundedRect(plate, CornerRadius * scale))
+            using (var fill = new SolidBrush(tone == StatusTone.Muted ? Hairline : Ink))
+            {
+                g.FillPath(fill, path);
+            }
+
+            float cx = plate.X + plate.Width / 2f;
+            float cy = plate.Y + plate.Height / 2f;
+            float u = plate.Width;
+            Color light = tone == StatusTone.Normal ? Accent : (tone == StatusTone.Muted ? TextMuted : LampColor(tone));
+            using (var pen = new Pen(light, Math.Max(2f, u * 0.09f)))
+            using (var brush = new SolidBrush(light))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                pen.LineJoin = LineJoin.Round;
+                switch (tone)
+                {
+                    case StatusTone.Warning:
+                        g.DrawLine(pen, cx, cy - u * 0.24f, cx, cy + u * 0.06f);
+                        float d = u * 0.11f;
+                        g.FillEllipse(brush, cx - d / 2f, cy + u * 0.18f, d, d);
+                        break;
+                    case StatusTone.Error:
+                        float x = u * 0.2f;
+                        g.DrawLine(pen, cx - x, cy - x, cx + x, cy + x);
+                        g.DrawLine(pen, cx + x, cy - x, cx - x, cy + x);
+                        break;
+                    case StatusTone.Success:
+                        g.DrawLines(pen, new[]
+                        {
+                            new PointF(cx - u * 0.22f, cy + u * 0.01f),
+                            new PointF(cx - u * 0.06f, cy + u * 0.17f),
+                            new PointF(cx + u * 0.23f, cy - u * 0.16f)
+                        });
+                        break;
+                    case StatusTone.Muted:
+                        float dd = u * 0.09f;
+                        for (int i = -1; i <= 1; i++)
+                        {
+                            g.FillEllipse(brush, cx + i * u * 0.2f - dd / 2f, cy - dd / 2f, dd, dd);
+                        }
+
+                        break;
+                    default:
+                        float fp = u * 0.78f;
+                        DrawFingerprint(g, new RectangleF(cx - fp / 2f, cy - fp / 2f, fp, fp), light, Math.Max(1.4f, u * 0.055f));
+                        break;
+                }
             }
 
             g.SmoothingMode = oldMode;
@@ -578,6 +662,74 @@ namespace RidgeKey.App
                 Rectangle.Round(rect),
                 text,
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
+        }
+    }
+
+    /// <summary>Checkbox drawn in the theme: hairline box, cyan fill with an ink tick when checked.</summary>
+    internal sealed class SignCheckBox : CheckBox
+    {
+        public SignCheckBox()
+        {
+            SetStyle(
+                ControlStyles.UserPaint |
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw,
+                true);
+            Cursor = Cursors.Hand;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            Color canvas = Parent != null ? Parent.BackColor : UiTheme.Ground;
+            g.Clear(canvas);
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+
+            int box = 16;
+            var rect = new RectangleF(1.5f, (Height - box) / 2f, box, box);
+            using (GraphicsPath path = UiTheme.RoundedRect(rect, 3f))
+            {
+                if (Checked)
+                {
+                    using (var fill = new SolidBrush(Enabled ? UiTheme.Accent : UiTheme.HairlineStrong))
+                    {
+                        g.FillPath(fill, path);
+                    }
+
+                    using (var tick = new Pen(UiTheme.Ink, 2f))
+                    {
+                        tick.StartCap = LineCap.Round;
+                        tick.EndCap = LineCap.Round;
+                        tick.LineJoin = LineJoin.Round;
+                        g.DrawLines(tick, new[]
+                        {
+                            new PointF(rect.X + 3.5f, rect.Y + 8.5f),
+                            new PointF(rect.X + 6.8f, rect.Y + 11.6f),
+                            new PointF(rect.X + 12.5f, rect.Y + 4.8f)
+                        });
+                    }
+                }
+                else
+                {
+                    using (var pen = new Pen(UiTheme.TextMuted, 1f))
+                    {
+                        g.DrawPath(pen, path);
+                    }
+                }
+            }
+
+            var textRect = new Rectangle(box + 12, 0, Width - box - 12, Height);
+            TextRenderer.DrawText(g, Text, Font, textRect, Enabled ? ForeColor : UiTheme.TextFaint, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
+
+            if (Focused && ShowFocusCues)
+            {
+                Size ts = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding);
+                using (var focus = new Pen(UiTheme.Accent, 1f))
+                {
+                    g.DrawLine(focus, textRect.X, textRect.Y + (Height + ts.Height) / 2 + 1, textRect.X + ts.Width, textRect.Y + (Height + ts.Height) / 2 + 1);
+                }
+            }
         }
     }
 

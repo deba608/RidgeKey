@@ -14,9 +14,9 @@ namespace RidgeKey.App
         private readonly NumericUpDown _timeoutBox;
         private readonly NumericUpDown _attemptsBox;
         private readonly ComboBox _hotkeyCombo;
-        private readonly CheckBox _resumeCheck;
-        private readonly CheckBox _autostartCheck;
-        private readonly CheckBox _hotkeyCheck;
+        private readonly SignCheckBox _resumeCheck;
+        private readonly SignCheckBox _autostartCheck;
+        private readonly SignCheckBox _hotkeyCheck;
 
         public SettingsForm(AppSettings settings)
         {
@@ -30,7 +30,7 @@ namespace RidgeKey.App
             ShowInTaskbar = false;
             TopMost = true;
             UiTheme.StyleDialog(this);
-            ClientSize = new Size(560, 640);
+            ClientSize = new Size(560, 656);
             KeyPreview = true;
 
             var title = new Label
@@ -62,32 +62,32 @@ namespace RidgeKey.App
                 126,
                 _thresholdBox);
 
-            _qualityBox = MakeNumeric(188, 20, 100, 1);
+            _qualityBox = MakeNumeric(192, 20, 100, 1);
             AddSettingRow(
                 "Minimum capture quality",
                 "Reads below this value are ignored and not counted as failures.",
-                184,
+                188,
                 _qualityBox);
 
-            _timeoutBox = MakeNumeric(246, 2, 30, 1);
+            _timeoutBox = MakeNumeric(254, 2, 30, 1);
             AddSettingRow(
                 "Capture timeout (seconds)",
                 "How long the scanner waits for a finger per attempt.",
-                242,
+                250,
                 _timeoutBox);
 
-            _attemptsBox = MakeNumeric(304, 1, 20, 1);
+            _attemptsBox = MakeNumeric(316, 1, 20, 1);
             AddSettingRow(
                 "Failed attempts before Windows lock",
                 "After this many unrecognized fingerprints, Windows locks.",
-                300,
+                312,
                 _attemptsBox);
 
-            AddGroupHeading("Hotkey and startup", 372);
+            AddGroupHeading("Hotkey and startup", 384);
 
             _hotkeyCombo = new ComboBox
             {
-                Bounds = new Rectangle(372, 406, 160, 28),
+                Bounds = new Rectangle(372, 418, 160, 28),
                 DropDownStyle = ComboBoxStyle.DropDownList,
                 FlatStyle = FlatStyle.Flat,
                 Font = UiTheme.Font(10f),
@@ -99,26 +99,26 @@ namespace RidgeKey.App
             AddSettingRow(
                 "Global hotkey",
                 "Used to lock. If another app owns it, RidgeKey tries the next option.",
-                402,
+                414,
                 _hotkeyCombo);
 
-            _hotkeyCheck = MakeCheckBox("Enable the global hotkey", 466);
+            _hotkeyCheck = MakeCheckBox("Enable the global hotkey", 482);
             Controls.Add(_hotkeyCheck);
 
-            _resumeCheck = MakeCheckBox("Lock automatically when Windows resumes from sleep", 498);
+            _resumeCheck = MakeCheckBox("Lock automatically when Windows resumes from sleep", 514);
             Controls.Add(_resumeCheck);
 
-            _autostartCheck = MakeCheckBox("Start RidgeKey when I sign in", 530);
+            _autostartCheck = MakeCheckBox("Start RidgeKey when I sign in", 546);
             Controls.Add(_autostartCheck);
 
-            Controls.Add(UiTheme.Rule(0, 576, 560));
+            Controls.Add(UiTheme.Rule(0, 592, 560));
 
             var resetButton = new SignButton
             {
                 Text = "Reset Defaults",
                 Kind = SignButtonKind.Secondary,
                 Font = UiTheme.Font(9.75f),
-                Bounds = new Rectangle(28, 590, 132, 36)
+                Bounds = new Rectangle(28, 606, 132, 36)
             };
             resetButton.Click += OnResetDefaults;
             Controls.Add(resetButton);
@@ -127,7 +127,7 @@ namespace RidgeKey.App
             {
                 Text = "Cancel",
                 Kind = SignButtonKind.Secondary,
-                Bounds = new Rectangle(300, 590, 110, 36)
+                Bounds = new Rectangle(300, 606, 110, 36)
             };
             cancelButton.Click += delegate
             {
@@ -140,7 +140,7 @@ namespace RidgeKey.App
             {
                 Text = "Save",
                 Kind = SignButtonKind.Primary,
-                Bounds = new Rectangle(422, 590, 110, 36)
+                Bounds = new Rectangle(422, 606, 110, 36)
             };
             saveButton.Click += OnSave;
             Controls.Add(saveButton);
@@ -201,7 +201,7 @@ namespace RidgeKey.App
                 Font = UiTheme.Font(8.75f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, y + 22, 330, 32)
+                Bounds = new Rectangle(28, y + 23, 330, 34)
             };
             Controls.Add(helperLabel);
 
@@ -210,9 +210,9 @@ namespace RidgeKey.App
             box.AccessibleDescription = helper;
         }
 
-        private CheckBox MakeCheckBox(string text, int y)
+        private SignCheckBox MakeCheckBox(string text, int y)
         {
-            var check = new CheckBox
+            var check = new SignCheckBox
             {
                 Text = text,
                 Font = UiTheme.Font(10f),
@@ -220,12 +220,7 @@ namespace RidgeKey.App
                 BackColor = Color.Transparent,
                 AutoSize = false,
                 Bounds = new Rectangle(28, y, 504, 26),
-                FlatStyle = FlatStyle.Flat
             };
-            check.FlatAppearance.BorderColor = UiTheme.HairlineStrong;
-            check.FlatAppearance.CheckedBackColor = UiTheme.Panel;
-            check.FlatAppearance.MouseOverBackColor = UiTheme.Ground;
-            check.FlatAppearance.MouseDownBackColor = UiTheme.Ground;
             return check;
         }
 

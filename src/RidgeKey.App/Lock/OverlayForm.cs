@@ -230,12 +230,7 @@ namespace RidgeKey.App
             _tagFont = new Font("Segoe UI Semibold", 12.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
             if (_windowsLockButton != null)
             {
-                Font old = _windowsLockButton.Font;
-                _windowsLockButton.Font = new Font("Segoe UI Semibold", Math.Max(12f, 16f * s), FontStyle.Regular, GraphicsUnit.Pixel);
-                if (old != null)
-                {
-                    old.Dispose();
-                }
+                _windowsLockButton.Font = new Font("Segoe UI Semibold", Math.Max(9f, 12f * s), FontStyle.Regular, GraphicsUnit.Point);
             }
         }
 
@@ -399,8 +394,8 @@ namespace RidgeKey.App
                 UiTheme.DrawEmblemRing(g, new RectangleF(centerX - ringSize / 2f, ringTop, ringSize, ringSize), tone, s);
 
                 // Status sign band (the signature): aspect ground, lamp, message, attempt counter.
-                float bandW = Math.Min(700f * s, w * 0.86f);
                 float bandH = 74f * s;
+                float bandW = Math.Min(Math.Max(700f * s, UiTheme.MeasureStatusBand(g, _status, _statusFont, bandH, s)), w * 0.9f);
                 var band = new RectangleF(centerX - bandW / 2f, ringTop + ringSize + 36f * s, bandW, bandH);
                 UiTheme.DrawStatusBand(g, band, _status, _tone, _statusFont, _bandBodyFont, s);
 
