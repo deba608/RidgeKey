@@ -1,0 +1,35 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>7.3</LangVersion>
+    <PlatformTarget>x86</PlatformTarget>
+    <Prefer32Bit>true</Prefer32Bit>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <RootNamespace>RidgeKey.Core.Tests</RootNamespace>
+    <MantraSdkDir Condition="'$(MantraSdkDir)' == ''">C:\Program Files\Mantra\MFS100\Driver\MFS100Test</MantraSdkDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="xunit" Version="2.9.2" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="2.8.2">
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+      <PrivateAssets>all</PrivateAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies.net48" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\RidgeKey.Core\RidgeKey.Core.csproj" />
+    <Reference Include="MANTRA.MFS100">
+      <HintPath>$(MantraSdkDir)\MANTRA.MFS100.dll</HintPath>
+      <Private>true</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="$(MantraSdkDir)\MFS100Dll.dll" Link="MFS100Dll.dll" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="$(MantraSdkDir)\iengine_ansi_iso.dll" Link="iengine_ansi_iso.dll" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

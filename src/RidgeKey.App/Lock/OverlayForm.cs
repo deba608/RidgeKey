@@ -237,7 +237,6 @@ namespace RidgeKey.App
             _captionFont = new Font("Segoe UI", 14.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
             _noteFont = new Font("Segoe UI", 12.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
             _tagFont = new Font("Segoe UI Semibold", 12.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
-            _windowsLockButton.Font = new Font("Segoe UI", 10.5f, FontStyle.Regular, GraphicsUnit.Point);
         }
 
         private void LayoutControls()

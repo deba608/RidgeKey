@@ -1,0 +1,573 @@
+using System;
+using System.Collections.Generic;
+using System.Drawing;
+using System.Drawing.Drawing2D;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Forms;
+using RidgeKey.Core;
+
+namespace RidgeKey.App
+{
+    /// <summary>
+    /// Three-sample enrollment wizard. All three samples must pass pairwise MatchISO at the
+    /// configured threshold before the DPAPI-encrypted template file is written.
+    /// </summary>
+    internal sealed class EnrollmentForm : Form
+    {
+        private readonly IFingerprintDevice _device;
+        private readonly AppSettings _settings;
+        private readonly EnrollmentStore _store;
+        private readonly Matcher _matcher;
+        private readonly SynchronizationContext _uiContext;
+
+        private readonly FingerprintPanel _panel;
+        private readonly Label _titleLabel;
+        private readonly Label _promptLabel;
+        private readonly SampleDots _dots;
+        private readonly Label _statusLabel;
+        private readonly Label _noteLabel;
+        private readonly PillButton _actionButton;
+
+        private readonly List<byte[]> _samples = new List<byte[]>();
+        private CancellationTokenSource _cts;
+        private Task _task;
+        private bool _running;
+        private bool _finished;
+        private bool _saved;
+        private bool _closeRequested;
+        private bool _allowClose;
+
+        public EnrollmentForm(IFingerprintDevice device, AppSettings settings, EnrollmentStore store)
+        {
+            _device = device;
+            _settings = settings;
+            _store = store;
+            _matcher = new Matcher((probe, gallery) => _device.MatchIso(probe, gallery));
+            _uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+
+            Text = "RidgeKey — Enroll Fingerprint";
+            StartPosition = FormStartPosition.CenterScreen;
+            FormBorderStyle = FormBorderStyle.FixedDialog;
+            MaximizeBox = false;
+            MinimizeBox = false;
+            ShowInTaskbar = false;
+            TopMost = true;
+            BackColor = UiTheme.BackgroundTop;
+            ForeColor = UiTheme.TextPrimary;
+            ClientSize = new Size(580, 560);
+            KeyPreview = true;
+
+            _panel = new FingerprintPanel
+            {
+                BackColor = UiTheme.BackgroundTop,
+                Bounds = new Rectangle(200, 26, 180, 180)
+            };
+            Controls.Add(_panel);
+
+            _titleLabel = new Label
+            {
+                Text = "Enroll Fingerprint",
+                Font = UiTheme.Font(17f, FontStyle.Bold),
+                ForeColor = UiTheme.TextPrimary,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Bounds = new Rectangle(24, 216, 532, 36)
+            };
+            Controls.Add(_titleLabel);
+
+            _promptLabel = new Label
+            {
+                Text = "Place the same finger on the scanner three times.\r\nEach read must meet the quality bar.",
+                Font = UiTheme.Font(10.5f),
+                ForeColor = UiTheme.TextMuted,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Bounds = new Rectangle(40, 256, 500, 48)
+            };
+            Controls.Add(_promptLabel);
+
+            _dots = new SampleDots
+            {
+                Bounds = new Rectangle(190, 316, 200, 28)
+            };
+            Controls.Add(_dots);
+
+            _statusLabel = new Label
+            {
+                Text = "Starting…",
+                Font = UiTheme.Font(11.5f, FontStyle.Bold),
+                ForeColor = UiTheme.TextPrimary,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Bounds = new Rectangle(30, 356, 520, 66)
+            };
+            Controls.Add(_statusLabel);
+
+            _noteLabel = new Label
+            {
+                Text = "Samples are checked against each other before the encrypted template is saved.",
+                Font = UiTheme.Font(9f),
+                ForeColor = UiTheme.TextMuted,
+                BackColor = Color.Transparent,
+                TextAlign = ContentAlignment.MiddleCenter,
+                Bounds = new Rectangle(30, 432, 520, 30)
+            };
+            Controls.Add(_noteLabel);
+
+            _actionButton = new PillButton
+            {
+                Text = "Cancel",
+                Bounds = new Rectangle(205, 486, 170, 42),
+                CanvasColor = UiTheme.BackgroundTop,
+                FillColor = UiTheme.DeepNavy,
+                HoverColor = Color.FromArgb(23, 42, 71),
+                BorderColor = UiTheme.SurfaceBorder,
+                TextColor = UiTheme.TextPrimary
+            };
+            _actionButton.Click += OnActionClicked;
+            Controls.Add(_actionButton);
+
+            Shown += delegate { StartEnrollment(); };
+            FormClosing += OnFormClosing;
+            FormClosed += OnFormClosed;
+        }
+
+        private void StartEnrollment()
+        {
+            if (_running)
+            {
+                return;
+            }
+
+            _samples.Clear();
+            _running = true;
+            _finished = false;
+            _saved = false;
+            _closeRequested = false;
+            _actionButton.Enabled = true;
+            _actionButton.Text = "Cancel";
+            _panel.Tone = UiTheme.Accent;
+            _dots.Completed = 0;
+            _dots.Failed = false;
+            _dots.Invalidate();
+            SetStatus("Sample 1 of 3 — place your finger on the scanner", UiTheme.TextPrimary, UiTheme.Accent);
+
+            _cts = new CancellationTokenSource();
+            CancellationToken token = _cts.Token;
+            _task = Task.Run(() => RunEnrollmentAsync(token));
+        }
+
+        private async Task RunEnrollmentAsync(CancellationToken ct)
+        {
+            int minQuality = Math.Max(0, _settings.MinQuality);
+            int timeoutMs = Math.Max(2000, _settings.CaptureTimeoutSeconds * 1000);
+
+            try
+            {
+                for (int sampleIndex = 0; sampleIndex < TemplateStore.SamplesPerFinger; sampleIndex++)
+                {
+                    int sampleNumber = sampleIndex + 1;
+                    bool gotSample = false;
+                    int capturedQuality = 0;
+
+                    while (!gotSample)
+                    {
+                        ct.ThrowIfCancellationRequested();
+
+                        if (!_device.IsConnected)
+                        {
+                            SetStatus(
+                                "Sample " + sampleNumber + " of 3 — scanner not connected\r\nPlug in the MFS100 scanner to continue.",
+                                UiTheme.Warning,
+                                UiTheme.Warning);
+                            await Task.Delay(600, ct).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        SetStatus(
+                            "Sample " + sampleNumber + " of 3 — place your finger on the scanner",
+                            UiTheme.TextPrimary,
+                            UiTheme.Accent);
+
+                        CaptureResult result = await _device.CaptureAsync(timeoutMs, ct).ConfigureAwait(false);
+                        ct.ThrowIfCancellationRequested();
+
+                        if (!result.Success)
+                        {
+                            if (result.Outcome == CaptureOutcome.Timeout || result.Outcome == CaptureOutcome.NoFinger)
+                            {
+                                await Task.Delay(120, ct).ConfigureAwait(false);
+                                continue;
+                            }
+
+                            if (result.Outcome == CaptureOutcome.LowQuality)
+                            {
+                                SetStatus(
+                                    "Sample " + sampleNumber + " of 3 — low-quality read\r\nPlace your finger flat and cover the scanner.",
+                                    UiTheme.Warning,
+                                    UiTheme.Warning);
+                                await Task.Delay(220, ct).ConfigureAwait(false);
+                                continue;
+                            }
+
+                            SetStatus(
+                                result.Outcome == CaptureOutcome.Disconnected
+                                    ? "Sample " + sampleNumber + " of 3 — scanner disconnected\r\nReconnect the MFS100 scanner to continue."
+                                    : "Sample " + sampleNumber + " of 3 — scanner error\r\nReconnect the MFS100 scanner to continue.",
+                                UiTheme.Warning,
+                                UiTheme.Warning);
+                            await Task.Delay(500, ct).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        if (result.Quality < minQuality)
+                        {
+                            SetStatus(
+                                "Sample " + sampleNumber + " of 3 — quality " + result.Quality + " is below " + minQuality +
+                                "\r\nPress firmly and cover the scanner glass, then try again.",
+                                UiTheme.Warning,
+                                UiTheme.Warning);
+                            await Task.Delay(220, ct).ConfigureAwait(false);
+                            continue;
+                        }
+
+                        _samples.Add(result.IsoTemplate);
+                        capturedQuality = result.Quality;
+                        gotSample = true;
+                    }
+
+                    int completed = sampleIndex + 1;
+                    PostToUi(delegate
+                    {
+                        _dots.Completed = completed;
+                        _dots.Invalidate();
+                    });
+
+                    if (sampleIndex < TemplateStore.SamplesPerFinger - 1)
+                    {
+                        SetStatus(
+                            "Sample " + completed + " captured (quality " + capturedQuality + ")\r\nLift your finger, then place the same finger again.",
+                            UiTheme.Success,
+                            UiTheme.Success);
+                        await Task.Delay(1200, ct).ConfigureAwait(false);
+                    }
+                }
+
+                SetStatus("Checking that the three samples match…", UiTheme.TextPrimary, UiTheme.Accent);
+
+                PairwiseEvaluation check = _matcher.CheckPairwise(_samples, _settings.MatchThreshold);
+                if (!check.AllMatched)
+                {
+                    Log.Warn("Enrollment rejected: samples did not match consistently.");
+                    PostToUi(delegate
+                    {
+                        ShowFailure("Samples did not match consistently.\r\nClean the scanner, use the same finger, and try again.");
+                    });
+                    return;
+                }
+
+                var finger = new StoredFinger
+                {
+                    Id = Guid.NewGuid().ToString("N"),
+                    Label = NextLabel(_store),
+                    CreatedUtc = DateTime.UtcNow,
+                    Templates = new List<byte[]>(_samples)
+                };
+
+                _store.Fingers.Add(finger);
+                try
+                {
+                    TemplateStore.Save(_store);
+                }
+                catch (Exception ex)
+                {
+                    _store.Fingers.Remove(finger);
+                    Log.Error("Enrollment save failed", ex);
+                    PostToUi(delegate
+                    {
+                        ShowFailure("Could not save the encrypted template.\r\n" + ex.Message);
+                    });
+                    return;
+                }
+
+                Log.Info("Fingerprint enrolled (" + finger.Label + "); enrolled fingers=" + _store.Fingers.Count + ".");
+
+                PostToUi(delegate
+                {
+                    _running = false;
+                    _finished = true;
+                    _saved = true;
+                    _panel.Tone = UiTheme.Success;
+                    _dots.Completed = TemplateStore.SamplesPerFinger;
+                    _dots.Failed = false;
+                    _dots.Invalidate();
+                    _statusLabel.ForeColor = UiTheme.Success;
+                    _statusLabel.Text = "Fingerprint enrolled successfully.\r\nPress Ctrl+Alt+L or choose Lock Now to use it.";
+                    _actionButton.Text = "Done";
+                    _actionButton.Enabled = true;
+                });
+                return;
+            }
+            catch (OperationCanceledException)
+            {
+                // Fall through to the cancellation cleanup below.
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Enrollment failed", ex);
+                PostToUi(delegate
+                {
+                    ShowFailure("Enrollment failed: " + ex.Message);
+                });
+                return;
+            }
+
+            PostToUi(delegate
+            {
+                _running = false;
+                if (_closeRequested)
+                {
+                    CloseNow();
+                }
+                else if (!_finished)
+                {
+                    _actionButton.Enabled = true;
+                    _actionButton.Text = "Close";
+                }
+            });
+        }
+
+        private string NextLabel(EnrollmentStore store)
+        {
+            for (int n = 1; n <= TemplateStore.MaxFingers; n++)
+            {
+                string candidate = "Fingerprint " + n;
+                bool used = false;
+                if (store.Fingers != null)
+                {
+                    foreach (StoredFinger existing in store.Fingers)
+                    {
+                        if (existing != null && string.Equals(existing.Label, candidate, StringComparison.OrdinalIgnoreCase))
+                        {
+                            used = true;
+                            break;
+                        }
+                    }
+                }
+
+                if (!used)
+                {
+                    return candidate;
+                }
+            }
+
+            return "Fingerprint " + (store.Fingers.Count + 1);
+        }
+
+        private void ShowFailure(string message)
+        {
+            _running = false;
+            _finished = true;
+            _saved = false;
+            _panel.Tone = UiTheme.Danger;
+            _dots.Failed = true;
+            _dots.Invalidate();
+            _statusLabel.ForeColor = UiTheme.Danger;
+            _statusLabel.Text = message;
+            _actionButton.Text = "Try Again";
+            _actionButton.Enabled = true;
+        }
+
+        private void SetStatus(string text, Color textColor, Color tone)
+        {
+            PostToUi(delegate
+            {
+                if (IsDisposed)
+                {
+                    return;
+                }
+
+                _statusLabel.Text = text;
+                _statusLabel.ForeColor = textColor;
+                _panel.Tone = tone;
+            });
+        }
+
+        private void PostToUi(Action action)
+        {
+            try
+            {
+                _uiContext.Post(delegate
+                {
+                    if (IsDisposed)
+                    {
+                        return;
+                    }
+
+                    try
+                    {
+                        action();
+                    }
+                    catch (Exception ex)
+                    {
+                        Log.Error("UI callback failed", ex);
+                    }
+                }, null);
+            }
+            catch
+            {
+                // Form is closing.
+            }
+        }
+
+        private void OnActionClicked(object sender, EventArgs e)
+        {
+            if (_running)
+            {
+                _closeRequested = true;
+                _actionButton.Enabled = false;
+                _actionButton.Text = "Cancelling…";
+                _statusLabel.ForeColor = UiTheme.TextMuted;
+                _statusLabel.Text = "Cancelling…";
+                CancelWork();
+                return;
+            }
+
+            if (_saved)
+            {
+                _allowClose = true;
+                DialogResult = DialogResult.OK;
+                Close();
+                return;
+            }
+
+            if (_finished)
+            {
+                StartEnrollment();
+                return;
+            }
+
+            _allowClose = true;
+            Close();
+        }
+
+        private void CancelWork()
+        {
+            CancellationTokenSource cts = _cts;
+            if (cts != null)
+            {
+                try
+                {
+                    cts.Cancel();
+                }
+                catch
+                {
+                    // Best effort.
+                }
+            }
+        }
+
+        private void CloseNow()
+        {
+            _allowClose = true;
+            Close();
+        }
+
+        private void OnFormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (_allowClose)
+            {
+                return;
+            }
+
+            if (_running)
+            {
+                e.Cancel = true;
+                _closeRequested = true;
+                _actionButton.Enabled = false;
+                _actionButton.Text = "Cancelling…";
+                _statusLabel.ForeColor = UiTheme.TextMuted;
+                _statusLabel.Text = "Cancelling…";
+                CancelWork();
+                return;
+            }
+
+            _allowClose = true;
+        }
+
+        private void OnFormClosed(object sender, FormClosedEventArgs e)
+        {
+            CancelWork();
+        }
+
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (keyData == Keys.Escape)
+            {
+                OnActionClicked(this, EventArgs.Empty);
+                return true;
+            }
+
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+    }
+
+    /// <summary>Three small circles showing how many enrollment samples have been accepted.</summary>
+    internal sealed class SampleDots : Control
+    {
+        private int _completed;
+        private bool _failed;
+
+        public int Completed
+        {
+            get { return _completed; }
+            set { _completed = Math.Max(0, Math.Min(3, value)); }
+        }
+
+        public bool Failed
+        {
+            get { return _failed; }
+            set { _failed = value; }
+        }
+
+        public SampleDots()
+        {
+            SetStyle(
+                ControlStyles.UserPaint |
+                ControlStyles.AllPaintingInWmPaint |
+                ControlStyles.OptimizedDoubleBuffer |
+                ControlStyles.ResizeRedraw |
+                ControlStyles.SupportsTransparentBackColor,
+                true);
+            BackColor = Color.Transparent;
+            TabStop = false;
+        }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            Graphics g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            g.Clear(UiTheme.BackgroundTop);
+
+            const int diameter = 16;
+            const int gap = 24;
+            int total = 3 * diameter + 2 * gap;
+            int startX = (Width - total) / 2;
+            int y = (Height - diameter) / 2;
+
+            for (int i = 0; i < 3; i++)
+            {
+                var rect = new Rectangle(startX + i * (diameter + gap), y, diameter, diameter);
+                bool filled = i < _completed;
+                Color fill = _failed && filled ? UiTheme.Danger : UiTheme.Accent;
+                using (var brush = new SolidBrush(filled ? fill : UiTheme.DeepNavy))
+                using (var pen = new Pen(filled ? fill : UiTheme.SurfaceBorder, 1.6f))
+                {
+                    g.FillEllipse(brush, rect);
+                    g.DrawEllipse(pen, rect);
+                }
+            }
+        }
+    }
+}

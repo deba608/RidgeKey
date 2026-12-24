@@ -150,6 +150,7 @@ namespace RidgeKey.Core
             catch (Exception ex)
             {
                 Log.Warn("Settings save failed: " + ex.Message);
+                throw;
             }
         }
     }
