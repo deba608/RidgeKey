@@ -1,264 +1,206 @@
 ---
 name: RidgeKey
-description: Fingerprint lock for Windows, drawn as a railway station enamel sign.
+description: Fingerprint lock for Windows, drawn in the style of macOS system windows and its lock screen.
 colors:
-  graphite-ground: "#15171A"
-  graphite-panel: "#1E2125"
-  graphite-panel-hover: "#282C31"
-  hairline: "#2E3338"
-  hairline-strong: "#4A5158"
-  enamel: "#F2F1EC"
-  ink: "#15171A"
-  text-primary: "#F2F1EC"
-  text-muted: "#9BA1A8"
-  text-faint: "#7C838A"
-  signal-cyan: "#22D3EE"
-  signal-cyan-hover: "#67E8F9"
-  signal-cyan-pressed: "#16AAC0"
-  logo-navy: "#0B1B33"
-  aspect-caution: "#F5B301"
-  aspect-stop: "#E5484D"
-  aspect-stop-text: "#FF8A8C"
-  aspect-clear: "#2FB36B"
+  window: "#F5F5F7"
+  window-dark: "#1E1E20"
+  titlebar: "#ECECEE"
+  titlebar-dark: "#2A2A2D"
+  group: "#FFFFFF"
+  group-dark: "#2C2C2E"
+  separator: "#E3E3E6"
+  separator-dark: "#3A3A3D"
+  control-border: "#C8C8CE"
+  control-border-dark: "#505054"
+  control-face: "#FFFFFF"
+  control-face-dark: "#3E3E41"
+  label: "#1D1D1F"
+  label-dark: "#F5F5F7"
+  secondary-label: "#6E6E73"
+  secondary-label-dark: "#A1A1A6"
+  tertiary-label: "#747479"
+  tertiary-label-dark: "#8C8C92"
+  accent: "#007AB2"
+  accent-dark: "#2CC4E8"
+  on-accent: "#FFFFFF"
+  on-accent-dark: "#081626"
+  red: "#D72D31"
+  red-dark: "#FF5C5F"
+  green: "#1E8C4D"
+  green-dark: "#32D17A"
+  orange: "#A86000"
+  orange-dark: "#FFA733"
+  toggle-off: "#DEDEE2"
+  toggle-off-dark: "#48484A"
+  brand-cyan: "#22D3EE"
+  brand-navy: "#0B1B33"
+  lock-ground-start: "#071426"
+  lock-ground-end: "#0D2E45"
+  lock-red: "#FF6B6E"
+  lock-green: "#3DDC84"
+  lock-amber: "#FFBD44"
 typography:
-  clock:
-    fontFamily: "Segoe UI Light, Segoe UI, sans-serif"
-    fontSize: "128px"
-    fontWeight: 300
+  lock-clock:
+    fontFamily: "Segoe UI Variable Display Semibold, Segoe UI Semibold, sans-serif"
+    fontSize: "124px"
+    fontWeight: 600
     lineHeight: 1
-  status:
-    fontFamily: "Segoe UI Semibold, Segoe UI, sans-serif"
-    fontSize: "25px"
+  lock-date:
+    fontFamily: "Segoe UI Variable Display Semibold, Segoe UI Semibold, sans-serif"
+    fontSize: "23px"
     fontWeight: 600
-  headline:
-    fontFamily: "Segoe UI Semibold, Segoe UI, sans-serif"
-    fontSize: "16pt"
-    fontWeight: 600
-  title:
-    fontFamily: "Segoe UI Semibold, Segoe UI, sans-serif"
-    fontSize: "15pt"
-    fontWeight: 600
-  section:
-    fontFamily: "Segoe UI Semibold, Segoe UI, sans-serif"
-    fontSize: "10.5pt"
+  heading:
+    fontFamily: "Segoe UI Variable Display, Segoe UI, sans-serif"
+    fontSize: "20px"
+    fontWeight: 700
+  window-title:
+    fontFamily: "Segoe UI Variable Text Semibold, Segoe UI Semibold, sans-serif"
+    fontSize: "13px"
     fontWeight: 600
   body:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "10pt"
-    fontWeight: 400
-  body-small:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "9.75pt"
+    fontFamily: "Segoe UI Variable Text, Segoe UI, sans-serif"
+    fontSize: "13px"
     fontWeight: 400
   caption:
-    fontFamily: "Segoe UI, sans-serif"
-    fontSize: "8.75pt"
+    fontFamily: "Segoe UI Variable Text, Segoe UI, sans-serif"
+    fontSize: "11.5px"
     fontWeight: 400
-  label:
-    fontFamily: "Segoe UI Semibold, Segoe UI, sans-serif"
-    fontSize: "10pt"
+  section-label:
+    fontFamily: "Segoe UI Variable Text Semibold, Segoe UI Semibold, sans-serif"
+    fontSize: "12px"
     fontWeight: 600
 rounded:
-  check: "3px"
-  sign: "4px"
-  logo-tile: "22%"
-  lamp: "50%"
+  window: "8px (Windows 11 DWM)"
+  button: "6px"
+  field: "6px"
+  group: "10px"
+  chip: "50%"
+  app-icon: "22.5%"
 spacing:
-  hairline: "1px"
-  row-gap: "12px"
-  band-gutter: "16px"
-  dialog-edge: "28px"
-  overlay-margin: "44px"
+  titlebar: "32px"
+  window-edge: "24px"
+  group-row: "62px"
+  toggle-row: "44px"
+  footer: "64px"
 components:
-  button-primary:
-    backgroundColor: "{colors.signal-cyan}"
-    textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sign}"
-    height: "36px"
-  button-primary-hover:
-    backgroundColor: "{colors.signal-cyan-hover}"
-  button-primary-pressed:
-    backgroundColor: "{colors.signal-cyan-pressed}"
-  button-secondary:
-    backgroundColor: "{colors.graphite-ground}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.label}"
-    rounded: "{rounded.sign}"
-    height: "36px"
-  button-secondary-hover:
-    backgroundColor: "{colors.graphite-panel-hover}"
-  button-danger:
-    backgroundColor: "{colors.graphite-ground}"
-    textColor: "{colors.aspect-stop-text}"
-    rounded: "{rounded.sign}"
-    height: "32px"
-  status-band-proceed:
-    backgroundColor: "{colors.enamel}"
-    textColor: "{colors.ink}"
-    typography: "{typography.status}"
-    rounded: "{rounded.sign}"
-    height: "74px"
-  status-band-caution:
-    backgroundColor: "{colors.aspect-caution}"
-    textColor: "{colors.ink}"
-  status-band-stop:
-    backgroundColor: "{colors.aspect-stop}"
-    textColor: "{colors.ink}"
-  status-band-clear:
-    backgroundColor: "{colors.aspect-clear}"
-    textColor: "{colors.ink}"
-  status-band-idle:
-    backgroundColor: "{colors.graphite-panel}"
-    textColor: "{colors.text-muted}"
-  numeric-field:
-    backgroundColor: "{colors.graphite-panel}"
-    textColor: "{colors.text-primary}"
-    typography: "{typography.body}"
-    height: "28px"
-  checkbox-checked:
-    backgroundColor: "{colors.signal-cyan}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.check}"
-    size: "16px"
-  sample-cell-current:
-    backgroundColor: "{colors.enamel}"
-    textColor: "{colors.ink}"
-    rounded: "{rounded.sign}"
-    width: "64px"
+  button-default:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.on-accent}"
+    rounded: "{rounded.button}"
+    height: "30px face, 36px with focus margin"
+  button-regular:
+    backgroundColor: "{colors.control-face}"
+    borderColor: "{colors.control-border}"
+    textColor: "{colors.label}"
+    rounded: "{rounded.button}"
+  button-destructive:
+    backgroundColor: "{colors.control-face}"
+    textColor: "{colors.red}"
+  switch:
+    width: "38px"
+    height: "22px"
+    on: "{colors.accent}"
+    off: "{colors.toggle-off}"
+  status-chip:
+    background: "tone colour at 11% (light) / 18% (dark)"
+    badge: "16px circle with tick, cross, ! or dot"
+  sensor-ring:
+    track: "{colors.separator}"
+    arc: "tone colour, 4px"
 ---
 
 # Design System: RidgeKey
 
 ## Overview
 
-**Creative North Star: "Station Enamel"**
+**Creative North Star: "Mac system window"**
 
-RidgeKey reads like a railway station sign. A graphite enamel ground carries one clear message on an enamel band, a signal lamp for state, and a precise clock. Everything is flat and drawn with 1 px hairlines; depth comes from tone, never from glow, gradient, or shadow. The system replaced a dark-navy HUD with neon cyan glow, and that look stays retired.
+RidgeKey looks like a small macOS utility. Dialogs are quiet grey windows with a traffic-light
+title bar. Settings and lists sit in white grouped panels with hairline separators. One accent
+colour marks the default action, progress and focus. The lock screen borrows the macOS lock
+screen: a colour-wash wallpaper, a large clock, and a glass sensor disc with the user's name.
 
-State is carried by signal aspects borrowed from railway signalling: cyan proceed, amber caution, red stop, green clear. Every aspect is paired with a drawn pictogram (fingerprint, exclamation, cross, tick, three dots), so state reads without colour. Cyan is not a decoration colour: it belongs to the emblem, the normal aspect, focus, and the one primary action on a surface.
+This direction replaced "Station Enamel" (graphite, enamel sign bands, signal-aspect colours).
+That look is retired; do not mix its bands, lamps or sign plates back in.
 
-Density is calm and centred. The lock overlay sits on a strict vertical axis; dialogs are fixed-size, left-aligned forms with a hairline footer rule above their actions. The existing RidgeKey logo (cyan fingerprint on a deep-navy rounded tile) is a binding brand asset and appears unchanged.
-
-**Key Characteristics:**
-- Graphite enamel ground, raised panels by tone only, 1 px hairlines for all structure.
-- Status as an enamel sign band whose ground is the signal aspect.
-- Square-ish 4 px corners on every plate, button, and band.
-- Segoe UI throughout; Light only for the clock, Semibold for headings, status, and buttons.
-- Native dark title bar (DWM) with a graphite caption and hairline border.
+The brand mark is binding: a cyan fingerprint on a navy rounded square. It appears as the app
+icon and in the Settings header. Inside the UI the fingerprint takes the current tone colour.
 
 ## Colors
 
-A near-neutral graphite and off-white enamel palette, with one brand cyan and three signal aspects that appear only when state demands.
+Light and dark palettes follow the Windows app setting. The lock screen always uses its own
+dark palette.
 
-### Primary
-- **Signal Cyan** (`signal-cyan`): the emblem's ridges, the proceed aspect lamp and pictogram, the focus ring, the checked checkbox, and the single primary button. Hover lifts to `signal-cyan-hover`; pressed sinks to `signal-cyan-pressed`.
-- **Logo Navy** (`logo-navy`): the rounded tile behind the logo fingerprint, and nowhere else.
-
-### Secondary (signal aspects)
-- **Caution Amber** (`aspect-caution`): warnings such as a disconnected scanner or a weak read; band ground, lamp, ring.
-- **Stop Red** (`aspect-stop`): failures and rejected matches; band ground, lamp, ring, and failed-sample outline. `aspect-stop-text` is its legible text form on graphite (danger button label).
-- **Clear Green** (`aspect-clear`): success, unlock, completed samples.
-
-### Neutral
-- **Graphite Ground** (`graphite-ground`): every window background and the default canvas behind custom controls.
-- **Graphite Panel** (`graphite-panel`): input fields, tray menu, idle status band, completed sample cells. `graphite-panel-hover` is the hover fill for secondary buttons and menu items.
-- **Hairline** (`hairline`): rules, row dividers, idle band border, DWM window border, pressed fills. `hairline-strong` outlines secondary buttons, field frames, and the emblem's outer circle.
-- **Enamel** (`enamel`): the proceed status band, the current enrollment sample cell, and primary text (`text-primary` shares the value).
-- **Ink** (`ink`): text on enamel, cyan, and every aspect ground; the pictogram plate and lamp housing. Same value as the ground, by design.
-- **Muted / Faint text** (`text-muted`, `text-faint`): secondary copy, dates, captions, help text; faint for the bottom note, disabled labels, and pending numerals.
-
-### Named Rules
-**The One Cyan Action Rule.** A surface has at most one cyan-filled button. Every other action is an outlined secondary sign; destructive actions are outlined in stop red.
-
-**The Aspect-Is-State Rule.** Amber, red, and green appear only to report a live state, always with its pictogram. Never use them as decoration or to colour headings.
-
-**The Ink-On-Enamel Rule.** Text set on any filled ground (enamel, cyan, amber, red, green) is ink, never white.
+- **Accent** is RidgeKey cyan. In light mode it is darkened to `#007AB2` so labels and the
+  white text on default buttons pass 4.5:1. Use it for the default button, progress, switches,
+  the selected menu item and the focus halo, and nowhere else.
+- **Red, green, orange** carry error, success and warning. They always appear with a drawn
+  symbol (cross, tick, exclamation mark), never as colour alone.
+- **Labels:** primary, secondary and tertiary text. Secondary is for helper text; tertiary
+  for disabled text and footnotes.
 
 ## Typography
 
-**Display Font:** Segoe UI Light (clock only)
-**Body Font:** Segoe UI, with Segoe UI Semibold for emphasis
-
-**Character:** The native Windows face, set like signage: one light, oversized clock, semibold messages, plain regular body. Segoe UI's default figures are tabular, so the clock and n/N counters do not shift as digits change.
-
-### Hierarchy
-- **Clock** (Light 300, 128px at the 1440x900 reference, line-height 1): the lock overlay time only. Overlay sizes scale with `min(width/1440, height/900)`, floored at 0.55.
-- **Status** (Semibold, 25px overlay / 11pt dialogs): first line of a status band; a following line drops to regular body (16px overlay / 9.75pt dialogs).
-- **Headline** (Semibold, 16pt): the step headline under the emblem in Enroll and Verify.
-- **Title** (Semibold, 15pt): top-left title of Settings and Manage.
-- **Section** (Semibold, 10.5pt): Settings group heading, followed by a hairline that runs to the right edge.
-- **Body** (Regular, 10pt / 9.75pt): field labels, instructions, subtitles in muted.
-- **Caption** (Regular, 8.75-9pt): help text under a setting, sample captions, row metadata, in muted.
-- **Label** (Semibold, 10pt): button text. The overlay uses 19px semibold for the wordmark and 12.5px semibold for the header state tag.
-
-### Named Rules
-**The One Light Weight Rule.** Segoe UI Light is reserved for the clock. Everything else is Regular or Semibold.
+Segoe UI Variable on Windows 11 (Display cut for headings and the lock clock, Text cut for
+everything else), Segoe UI on older systems. SF Pro is not available on Windows. Sizes are
+pixels at 96 dpi, scaled by the system DPI.
 
 ## Layout
 
-The lock overlay is a full-screen, strict centre axis at a 1440x900 reference: a header row at a 44px margin (30px logo tile and wordmark left; lamp and state tag right) over a full-width hairline; then clock, muted date, the 200px emblem ring, the status band (fixed width 720px at reference, at most 90% of width; 74px tall for one line, growing into a reserved two-line slot so the caption below never moves; wrapped copy breaks after " — "), a muted caption, and the outlined exit button (232x46) 76px above the bottom, with the faint Ctrl+Alt+Del note beneath.
-
-Dialogs are fixed-size forms with a 28px edge. Enroll (580x536) and Verify (560x448) are centred: 140px emblem ring at top, headline, muted instruction, then status content. Settings (560x656) and Manage (520x404) are left-aligned: title and muted subtitle top-left, grouped rows below, values right-aligned in a fixed column. Every dialog ends with a full-width hairline rule and a footer action row, primary action at the right.
-
-Rhythm is loose and fixed rather than gridded: 12px between related items, 16px from the band's plate to its text, roughly 20-36px between groups.
+- Window content has 24 px side edges. A hairline separates the footer. Buttons sit at the
+  right of the footer; the default button is rightmost. `Reset to Defaults` sits at the left.
+- Settings groups are 472 px wide with a small grey section label above each group. A row has
+  a title, an optional helper line, and its control at the right edge.
+- The lock screen scales from a 1440×900 reference, with a 0.55× minimum. Height drives the size;
+  width only limits it below 1000 px, so portrait monitors stay readable.
 
 ## Elevation & Depth
 
-Flat. There are no shadows, glows, or gradients anywhere. Depth is tonal: ground, then panel, then panel-hover, then the enamel band as the brightest plane. Separation is a 1 px hairline, never a drop shadow.
+Windows get their shadow and rounded corners from Windows 11. Inside a window, depth comes from
+the white group panel on the grey ground and a 1 px button shadow in light mode. On the lock
+screen, glass is a translucent white fill with a white hairline; there is no real blur.
 
-### Named Rules
-**The No-Glow Rule.** Light is shown as a filled lamp or a 2 px ring in the aspect colour, never as a blur, halo, or bloom.
+## Motion
 
-## Shapes
+One shared timer (`Animator`) drives every animation, with ease-out curves. When Windows
+"Animation effects" is off, animations jump to their end state.
 
-Square-ish 4px corners on every plate: buttons, status bands, pictogram plates, sample cells. Checkboxes use 3px. Circles are reserved for signal objects: lamps, the emblem ring (hairline outer circle plus a 2px aspect ring), and the header lamp dot. The logo tile is the one large-radius shape (22% of its width) and is a fixed brand asset. Strokes are round-capped and round-joined.
+- Lock screen: entrance (clock settles, cluster rises, 0.9 s); waiting pulse rings (1.6 s
+  loop); error shake with red tint and attempt-dot pop; success tick, then close after 0.5 s.
+- Dialogs: progress arc fills (0.65 s); sample bar grows; status chip cross-fades its tint;
+  the waiting badge breathes; the sensor ring shakes on error and pops a tick on success;
+  switches slide (0.18 s).
 
 ## Components
 
-### Buttons (sign plates)
-- **Shape:** gently squared (4px), 1px outline; 36-40px tall in dialogs, 46px on the overlay.
-- **Primary:** cyan fill and border, ink Semibold label. Used once per surface (Save in Settings; the Enroll action once a sample set succeeds or fails).
-- **Secondary:** ground fill, `hairline-strong` outline, enamel label; hover fills `graphite-panel-hover` and brightens the outline to muted; pressed fills hairline.
-- **Danger:** ground fill, stop red outline at 59% opacity, `aspect-stop-text` label; hover and pressed darken toward a red-tinted graphite.
-- **Focus:** a 2px cyan ring drawn 1px outside the plate (keyboard cues only); the plate insets by 3px to fit.
-- **Disabled:** hairline outline, faint label; a disabled primary loses its cyan and fills hairline.
-
-### Status Band (signature)
-An enamel sign band whose ground is the aspect: enamel for proceed, amber caution, red stop, green clear; idle is a graphite panel with a hairline border and muted text. At the left, a square ink pictogram plate (up to 44px) carries a drawn symbol in the aspect colour (fingerprint in cyan for proceed). The first message line is Semibold; any second line is regular body. When the message ends in `(n/N)` or an attempt count is supplied, a counter cell sits at the right behind a translucent ink divider. Text is always ink on filled grounds.
-
-### Emblem Ring
-The RidgeKey fingerprint (five round-capped arcs plus a core ridge) inside a hairline-strong outer circle and a 2px ring, both ridges and ring in the current aspect colour. 200px on the overlay, 140px in dialogs, 40px as the row marker in Manage.
-
-### Inputs / Fields
-- **Numeric field:** borderless graphite panel field inside a 1px `hairline-strong` frame, 28px tall, value right-aligned; native spinner repainted as a hairline split with muted chevrons.
-- **Dropdown:** graphite panel fill, enamel text, native control in its dark theme.
-- **Checkbox:** 16px box, 3px corners, muted 1px outline; checked fills cyan with a 2px ink tick. Focus underlines the label in cyan.
-
-### Sample Cells (Enroll)
-Three 64px cells with 12px gaps. The current sample is an enamel plate with an ink numeral; completed cells are graphite panels with a green tick; a failed set outlines in red with a red cross; pending cells are hairline outlines with faint numerals.
-
-### Lists (Manage)
-Rows on the ground separated by bottom hairlines: 40px emblem ring, Semibold name, muted caption metadata, an outlined danger Remove button at the right. The empty state is muted body text.
-
-### Tray Menu
-Graphite panel drop-down, `hairline-strong` border, panel-hover selection, hairline separators, enamel item text, muted disabled items and arrows.
-
-### Window Chrome
-Native dark title bar via DWM, caption colour set to the ground, border set to hairline.
+- **MacWindow:** borderless form, 32 px title bar, red light closes (same as `Esc`), yellow
+  and green shown disabled, drag the bar to move.
+- **SignButton:** Primary = default (accent), Secondary = regular bezel, Danger = red label.
+- **MacToggle:** switch; behaves as a check box for keyboard and screen readers.
+- **StepperField:** rounded field hosting a `NumericUpDown` with drawn chevrons; accent ring
+  when focused.
+- **PopupButton:** current value with an accent chevron chip; opens a themed menu.
+- **GroupPanel:** rounded inset list with separators.
+- **StatusChip:** tinted capsule with a symbol badge; first line semibold, rest regular; a
+  trailing `(n/N)` renders as `n of N`.
+- **SensorRing / SampleDots:** enrollment and verification progress.
+- **MacAlert:** confirmation or notice; buttons are verbs, Cancel is the Return key for deletions.
+- **PlainLabel:** text without the native side padding, so headings and panels share one edge.
+- **MacMenuRenderer:** tray and pop-up menus with a rounded accent highlight.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** report every state with both its aspect colour and its pictogram.
-- **Do** keep text on any filled ground ink-coloured.
-- **Do** use 1px hairlines (`hairline`) for every divider, rule, and outline at rest.
-- **Do** end each dialog with a full-width hairline and a footer row, primary action rightmost.
-- **Do** keep the logo as shipped: cyan fingerprint on the logo-navy rounded tile.
+- Keep one default button per window.
+- Pair every status colour with a symbol.
+- Check text contrast in both palettes.
+
+- Align button, switch and pop-up *faces* to the 24 px edge; their bounds add a 3 px focus margin.
+- Clear `ControlStyles.Opaque` on every owner-drawn `Button` or `CheckBox`; otherwise stale pixels
+  show around the rounded face.
+- Mix colours for dimmed text (`UiTheme.Mix`); GDI text ignores alpha.
 
 ### Don't:
-- **Don't** add glow, blur, gradients, or drop shadows; the neon-cyan HUD look is retired.
-- **Don't** put more than one cyan-filled button on a surface.
-- **Don't** use amber, red, or green for anything except live state.
-- **Don't** use Segoe UI Light outside the clock.
-- **Don't** round plates past 4px; circles are only for lamps and the emblem ring.
+- Bring back enamel bands, signal lamps or the graphite ground.
+- Use the accent for decoration.
+- Add glass effects inside dialogs; glass belongs to the lock screen.

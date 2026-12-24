@@ -294,6 +294,9 @@ namespace RidgeKey.App
             string lastText = null;
             StatusTone lastTone = StatusTone.Normal;
 
+            // The result of a rejected read stays up until the next read instead of flashing past.
+            bool keepMessage = false;
+
             try
             {
                 while (!ct.IsCancellationRequested && IsGenerationActive(generation))
@@ -305,7 +308,12 @@ namespace RidgeKey.App
                         continue;
                     }
 
-                    SetLoopStatus(ref lastText, ref lastTone, "Place your finger on the scanner", StatusTone.Normal);
+                    if (!keepMessage)
+                    {
+                        SetLoopStatus(ref lastText, ref lastTone, "Place your finger on the scanner", StatusTone.Normal);
+                    }
+
+                    keepMessage = false;
 
                     CaptureResult result;
                     try
@@ -340,6 +348,7 @@ namespace RidgeKey.App
                         if (result.Outcome == CaptureOutcome.LowQuality)
                         {
                             SetLoopStatus(ref lastText, ref lastTone, "Low-quality read — place your finger flat and cover the scanner", StatusTone.Warning);
+                            keepMessage = true;
                             await Task.Delay(200, ct).ConfigureAwait(false);
                             continue;
                         }
@@ -367,6 +376,7 @@ namespace RidgeKey.App
                     if (result.Quality < _settings.MinQuality)
                     {
                         SetLoopStatus(ref lastText, ref lastTone, "Low-quality read — press firmly and try again", StatusTone.Warning);
+                        keepMessage = true;
                         await Task.Delay(200, ct).ConfigureAwait(false);
                         continue;
                     }
@@ -406,6 +416,7 @@ namespace RidgeKey.App
                         ref lastTone,
                         "Fingerprint not recognized — try again (" + failedAttempts + "/" + maxFailures + ")",
                         StatusTone.Error);
+                    keepMessage = true;
                     await Task.Delay(300, ct).ConfigureAwait(false);
                 }
             }
@@ -503,7 +514,21 @@ namespace RidgeKey.App
             }
 
             Log.Info("Unlocked with fingerprint.");
-            StopLock("Fingerprint matched", false);
+
+            // Show the green tick for a moment before the overlay closes. The lock stays fully
+            // in force during the pause; it ends only if this same lock session is still active.
+            SetStatus("Fingerprint recognized", StatusTone.Success);
+            var pause = new System.Windows.Forms.Timer { Interval = Animator.MotionEnabled ? 520 : 1 };
+            pause.Tick += delegate
+            {
+                pause.Stop();
+                pause.Dispose();
+                if (IsLocked && IsGenerationActive(generation))
+                {
+                    StopLock("Fingerprint matched", false);
+                }
+            };
+            pause.Start();
         }
 
         private void FallbackToWindowsLock(long generation, string reason)

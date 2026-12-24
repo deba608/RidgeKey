@@ -11,7 +11,7 @@ namespace RidgeKey.App
     /// Modal fingerprint check used before sensitive tray actions (Exit, Settings, Manage, Enroll)
     /// when at least one fingerprint is already enrolled.
     /// </summary>
-    internal sealed class VerifyFingerprintForm : Form
+    internal sealed class VerifyFingerprintForm : MacWindow
     {
         private readonly IFingerprintDevice _device;
         private readonly AppSettings _settings;
@@ -19,10 +19,10 @@ namespace RidgeKey.App
         private readonly Matcher _matcher;
         private readonly SynchronizationContext _uiContext;
 
-        private readonly FingerprintPanel _panel;
+        private readonly SensorRing _panel;
         private readonly Label _titleLabel;
         private readonly Label _promptLabel;
-        private readonly StatusBand _statusLabel;
+        private readonly StatusChip _statusLabel;
         private readonly SignButton _cancelButton;
 
         private CancellationTokenSource _cts;
@@ -41,62 +41,46 @@ namespace RidgeKey.App
             _uiContext = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
 
             Text = title ?? "Verify fingerprint";
-            StartPosition = FormStartPosition.CenterScreen;
-            FormBorderStyle = FormBorderStyle.FixedDialog;
-            MaximizeBox = false;
-            MinimizeBox = false;
-            ShowInTaskbar = false;
             TopMost = true;
-            UiTheme.StyleDialog(this);
-            ClientSize = new Size(560, 448);
-            KeyPreview = true;
+            SetContentSize(400, 352);
 
-            _panel = new FingerprintPanel
+            _panel = new SensorRing
             {
-                Bounds = new Rectangle(210, 28, 140, 140)
+                Bounds = UiTheme.Box(132, 22, 136, 96),
+                AccessibleName = "Fingerprint scanner status"
             };
-            Controls.Add(_panel);
+            Content.Controls.Add(_panel);
 
-            _titleLabel = new Label
-            {
-                Text = title ?? "Verify fingerprint",
-                Font = UiTheme.Semibold(16f),
-                ForeColor = UiTheme.TextPrimary,
-                BackColor = Color.Transparent,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(24, 184, 512, 34)
-            };
-            Controls.Add(_titleLabel);
+            _titleLabel = UiTheme.MakeLabel("Verify it\u2019s you", UiTheme.Heading(17f), UiTheme.TextPrimary, 24, 130, 352, 28, ContentAlignment.MiddleCenter);
+            Content.Controls.Add(_titleLabel);
 
-            _promptLabel = new Label
-            {
-                Text = prompt ?? "Place an enrolled finger on the scanner to continue.",
-                Font = UiTheme.Font(10f),
-                ForeColor = UiTheme.TextMuted,
-                BackColor = Color.Transparent,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(40, 220, 480, 44)
-            };
-            Controls.Add(_promptLabel);
+            _promptLabel = UiTheme.MakeLabel(
+                prompt ?? "Place an enrolled finger on the scanner to continue.",
+                UiTheme.Text(13f),
+                UiTheme.TextMuted,
+                40,
+                162,
+                320,
+                40,
+                ContentAlignment.TopCenter);
+            Content.Controls.Add(_promptLabel);
 
-            _statusLabel = new StatusBand
+            _statusLabel = new StatusChip
             {
                 Text = "Place your finger on the scanner",
                 ForeColor = UiTheme.TextPrimary,
-                Bounds = new Rectangle(40, 280, 480, 64)
+                Bounds = UiTheme.Box(24, 208, 352, 60)
             };
-            Controls.Add(_statusLabel);
-
-            Controls.Add(UiTheme.Rule(0, 372, 560));
+            Content.Controls.Add(_statusLabel);
 
             _cancelButton = new SignButton
             {
                 Text = "Cancel",
                 Kind = SignButtonKind.Secondary,
-                Bounds = new Rectangle(200, 390, 160, 40)
+                Bounds = UiTheme.Box(21, 292, 358, 38)
             };
             _cancelButton.Click += OnCancelClicked;
-            Controls.Add(_cancelButton);
+            Content.Controls.Add(_cancelButton);
 
             Shown += delegate { StartVerification(); };
             FormClosing += OnFormClosing;
@@ -125,6 +109,9 @@ namespace RidgeKey.App
             int maxFailures = Math.Max(1, _settings.MaxFailedAttempts);
             int timeoutMs = Math.Max(2000, _settings.CaptureTimeoutSeconds * 1000);
 
+            // The result of a rejected read stays up until the next read instead of flashing past.
+            bool keepMessage = false;
+
             try
             {
                 while (!ct.IsCancellationRequested)
@@ -136,7 +123,12 @@ namespace RidgeKey.App
                         continue;
                     }
 
-                    SetStatus("Place your finger on the scanner", UiTheme.TextPrimary, UiTheme.Accent);
+                    if (!keepMessage)
+                    {
+                        SetStatus("Place your finger on the scanner", UiTheme.TextPrimary, UiTheme.Accent);
+                    }
+
+                    keepMessage = false;
 
                     CaptureResult result = await _device.CaptureAsync(timeoutMs, ct).ConfigureAwait(false);
                     if (ct.IsCancellationRequested)
@@ -160,6 +152,7 @@ namespace RidgeKey.App
                         if (result.Outcome == CaptureOutcome.LowQuality)
                         {
                             SetStatus("Low-quality read — place your finger flat and cover the scanner", UiTheme.Warning, UiTheme.Warning);
+                            keepMessage = true;
                             await Task.Delay(200, ct).ConfigureAwait(false);
                             continue;
                         }
@@ -177,6 +170,7 @@ namespace RidgeKey.App
                     if (result.Quality < _settings.MinQuality)
                     {
                         SetStatus("Low-quality read — press firmly and try again", UiTheme.Warning, UiTheme.Warning);
+                        keepMessage = true;
                         await Task.Delay(200, ct).ConfigureAwait(false);
                         continue;
                     }
@@ -201,12 +195,19 @@ namespace RidgeKey.App
                         {
                             _finished = true;
                             _running = false;
+                            _panel.Progress = 1f;
                             _panel.Tone = UiTheme.Success;
                             _statusLabel.ForeColor = UiTheme.Success;
-                            _statusLabel.Text = "Fingerprint verified.";
+                            _statusLabel.Text = "Fingerprint verified";
                             _allowClose = true;
-                            DialogResult = DialogResult.OK;
-                            Close();
+                            _cancelButton.Enabled = false;
+
+                            // Let the tick draw before the dialog closes.
+                            Animator.Start(this, 650, t => { }, delegate
+                            {
+                                DialogResult = DialogResult.OK;
+                                Close();
+                            });
                         });
                         return;
                     }
@@ -221,7 +222,7 @@ namespace RidgeKey.App
                             _running = false;
                             _panel.Tone = UiTheme.Danger;
                             _statusLabel.ForeColor = UiTheme.Danger;
-                            _statusLabel.Text = "Too many failed attempts. Close this dialog and try again.";
+                            _statusLabel.Text = "Too many failed attempts\r\nClose this window and try again.";
                             _cancelButton.Text = "Close";
                             _cancelButton.Enabled = true;
                         });
@@ -232,6 +233,7 @@ namespace RidgeKey.App
                         "Fingerprint not recognized — try again (" + failed + "/" + maxFailures + ")",
                         UiTheme.Danger,
                         UiTheme.Danger);
+                    keepMessage = true;
                     await Task.Delay(300, ct).ConfigureAwait(false);
                 }
             }
@@ -247,7 +249,7 @@ namespace RidgeKey.App
                     _finished = true;
                     _running = false;
                     _statusLabel.ForeColor = UiTheme.Danger;
-                    _statusLabel.Text = "Verification failed — scanner error.";
+                    _statusLabel.Text = "Verification failed — scanner error";
                     _cancelButton.Text = "Close";
                     _cancelButton.Enabled = true;
                 });
@@ -276,9 +278,14 @@ namespace RidgeKey.App
                     return;
                 }
 
+                bool repeatedError = tone == UiTheme.Danger && _panel.Tone == tone && _statusLabel.Text != text;
                 _statusLabel.Text = text;
                 _statusLabel.ForeColor = textColor;
                 _panel.Tone = tone;
+                if (repeatedError)
+                {
+                    _panel.Shake();
+                }
             });
         }
 

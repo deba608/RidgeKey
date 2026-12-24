@@ -1,15 +1,14 @@
 using System;
 using System.Drawing;
 using System.Drawing.Drawing2D;
+using System.Drawing.Text;
 using System.Runtime.InteropServices;
-using System.Text.RegularExpressions;
 using System.Windows.Forms;
+using Microsoft.Win32;
 
 namespace RidgeKey.App
 {
-    /// <summary>
-    /// Status aspects, named after railway signal aspects: proceed (normal), caution, stop, clear.
-    /// </summary>
+    /// <summary>Status of a scan, shared by the lock screen and the dialogs.</summary>
     internal enum StatusTone
     {
         Normal,
@@ -20,51 +19,119 @@ namespace RidgeKey.App
     }
 
     /// <summary>
-    /// "Station Enamel" theme: graphite enamel ground, off-white enamel sign bands, 1 px hairlines,
-    /// signal-lamp state colours. Cyan is reserved for the RidgeKey emblem and the one primary action.
+    /// macOS-style theme: soft grey window, white grouped panels, hairline separators, one accent
+    /// colour (RidgeKey cyan, darkened in light mode so it reads on white). Follows the Windows
+    /// app light/dark setting; the brand mark stays cyan on navy in both.
     /// </summary>
     internal static class UiTheme
     {
-        // Ground and structure.
-        public static readonly Color Ground = Color.FromArgb(21, 23, 26);
-        public static readonly Color Panel = Color.FromArgb(30, 33, 37);
-        public static readonly Color PanelHover = Color.FromArgb(40, 44, 49);
-        public static readonly Color Hairline = Color.FromArgb(46, 51, 56);
-        public static readonly Color HairlineStrong = Color.FromArgb(74, 81, 88);
+        private static Palette _palette;
+        private static float _scale;
+        private static string _textFamily;
+        private static string _textSemibold;
+        private static string _displayFamily;
+        private static string _displaySemibold;
 
-        // Enamel and text.
-        public static readonly Color Enamel = Color.FromArgb(242, 241, 236);
-        public static readonly Color Ink = Color.FromArgb(21, 23, 26);
-        public static readonly Color TextPrimary = Color.FromArgb(242, 241, 236);
-        public static readonly Color TextMuted = Color.FromArgb(155, 161, 168);
-        public static readonly Color TextFaint = Color.FromArgb(124, 131, 138);
+        static UiTheme()
+        {
+            Refresh();
+            try
+            {
+                SystemEvents.UserPreferenceChanged += delegate(object sender, UserPreferenceChangedEventArgs e)
+                {
+                    if (e.Category == UserPreferenceCategory.General || e.Category == UserPreferenceCategory.Color)
+                    {
+                        Refresh();
+                    }
+                };
+            }
+            catch
+            {
+                // No message loop for system events (tests); the palette stays as read at start-up.
+            }
+        }
 
-        // Brand (emblem + primary action only).
-        public static readonly Color Accent = Color.FromArgb(34, 211, 238);
-        public static readonly Color AccentHover = Color.FromArgb(103, 232, 249);
+        /// <summary>Re-reads light/dark mode. Windows opened afterwards use the new palette.</summary>
+        public static void Refresh()
+        {
+            _palette = ReadIsLightMode() ? Palette.Light() : Palette.Dark();
+        }
+
+        public static bool IsLight
+        {
+            get { return _palette.IsLight; }
+        }
+
+        // ---- Colours -------------------------------------------------------------------------
+
+        /// <summary>Window background.</summary>
+        public static Color Ground { get { return _palette.Window; } }
+
+        /// <summary>Title bar background.</summary>
+        public static Color TitleBar { get { return _palette.TitleBar; } }
+
+        /// <summary>Grouped panel (inset list) background.</summary>
+        public static Color Panel { get { return _palette.Group; } }
+
+        /// <summary>Hover/pressed tint on panels and menu items.</summary>
+        public static Color PanelHover { get { return _palette.Hover; } }
+
+        /// <summary>Separators between rows.</summary>
+        public static Color Hairline { get { return _palette.Separator; } }
+
+        /// <summary>Control borders.</summary>
+        public static Color HairlineStrong { get { return _palette.ControlBorder; } }
+
+        /// <summary>Button and field face.</summary>
+        public static Color ControlFace { get { return _palette.ControlFace; } }
+
+        public static Color TextPrimary { get { return _palette.Label; } }
+        public static Color TextMuted { get { return _palette.Secondary; } }
+        public static Color TextFaint { get { return _palette.Tertiary; } }
+
+        public static Color Accent { get { return _palette.Accent; } }
+        public static Color AccentPressed { get { return _palette.AccentPressed; } }
+        public static Color OnAccent { get { return _palette.OnAccent; } }
+
+        public static Color Warning { get { return _palette.Orange; } }
+        public static Color Danger { get { return _palette.Red; } }
+        public static Color Success { get { return _palette.Green; } }
+        public static Color DangerText { get { return _palette.Red; } }
+
+        public static Color ToggleOff { get { return _palette.ToggleOff; } }
+
+        /// <summary>Outline of a switch that is off; 3:1 against the panel so the control is visible.</summary>
+        public static Color ToggleEdge { get { return _palette.ToggleEdge; } }
+
+        /// <summary>Brand cyan of the app icon; never changes with the theme.</summary>
+        public static readonly Color BrandCyan = Color.FromArgb(34, 211, 238);
+
+        /// <summary>Navy of the app icon tile.</summary>
         public static readonly Color LogoTile = Color.FromArgb(11, 27, 51);
 
-        // Signal aspects.
-        public static readonly Color Warning = Color.FromArgb(245, 179, 1);
-        public static readonly Color Danger = Color.FromArgb(229, 72, 77);
-        public static readonly Color Success = Color.FromArgb(47, 179, 107);
-        public static readonly Color DangerText = Color.FromArgb(255, 138, 140);
+        /// <summary>Lock-screen colours (always on the dark wallpaper).</summary>
+        public static readonly Color LockRed = Color.FromArgb(255, 107, 110);
+        public static readonly Color LockGreen = Color.FromArgb(61, 220, 132);
+        public static readonly Color LockAmber = Color.FromArgb(255, 189, 68);
 
-        public const float CornerRadius = 4f;
-
-        private static readonly Regex CounterPattern = new Regex(@"\s*\((\d+\s*/\s*\d+)\)\s*$", RegexOptions.Compiled);
-
-        public static Font Font(float size, FontStyle style = FontStyle.Regular)
+        /// <summary>A colour at a given opacity.</summary>
+        public static Color Alpha(Color c, float opacity)
         {
-            return new Font("Segoe UI", size, style, GraphicsUnit.Point);
+            return Color.FromArgb((int)Math.Round(Math.Max(0f, Math.Min(1f, opacity)) * 255f), c.R, c.G, c.B);
         }
 
-        public static Font Semibold(float size)
+        /// <summary>Mixes two colours; t = 0 gives a, t = 1 gives b.</summary>
+        public static Color Mix(Color a, Color b, float t)
         {
-            return new Font("Segoe UI Semibold", size, FontStyle.Regular, GraphicsUnit.Point);
+            t = Math.Max(0f, Math.Min(1f, t));
+            return Color.FromArgb(
+                (int)Math.Round(a.A + (b.A - a.A) * t),
+                (int)Math.Round(a.R + (b.R - a.R) * t),
+                (int)Math.Round(a.G + (b.G - a.G) * t),
+                (int)Math.Round(a.B + (b.B - a.B) * t));
         }
 
-        /// <summary>Lamp colour for an aspect.</summary>
+        /// <summary>The colour that signals a tone in a dialog.</summary>
         public static Color LampColor(StatusTone tone)
         {
             switch (tone)
@@ -76,13 +143,13 @@ namespace RidgeKey.App
                 case StatusTone.Success:
                     return Success;
                 case StatusTone.Muted:
-                    return HairlineStrong;
+                    return TextMuted;
                 default:
                     return Accent;
             }
         }
 
-        /// <summary>Maps the legacy "status text colour" convention onto an aspect.</summary>
+        /// <summary>Maps a status colour (Warning, Danger, Success, TextMuted, other) to a tone.</summary>
         public static StatusTone ToneFromColor(Color color)
         {
             int argb = color.ToArgb();
@@ -109,6 +176,114 @@ namespace RidgeKey.App
             return StatusTone.Normal;
         }
 
+        // ---- Scale and type ------------------------------------------------------------------
+
+        /// <summary>Device-pixel scale for 96-dpi layout values.</summary>
+        public static float Scale
+        {
+            get
+            {
+                if (_scale <= 0f)
+                {
+                    try
+                    {
+                        using (Graphics g = Graphics.FromHwnd(IntPtr.Zero))
+                        {
+                            _scale = Math.Max(1f, g.DpiX / 96f);
+                        }
+                    }
+                    catch
+                    {
+                        _scale = 1f;
+                    }
+                }
+
+                return _scale;
+            }
+        }
+
+        /// <summary>Scales a 96-dpi length to device pixels.</summary>
+        public static int Px(float value)
+        {
+            return (int)Math.Round(value * Scale);
+        }
+
+        /// <summary>Text face at a pixel size (96-dpi), regular or semibold.</summary>
+        public static Font Text(float px, bool semibold = false)
+        {
+            ResolveFamilies();
+            return new Font(semibold ? _textSemibold : _textFamily, px * Scale, FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+
+        /// <summary>Bold text face for headings.</summary>
+        public static Font Heading(float px)
+        {
+            ResolveFamilies();
+            return new Font(_displayFamily, px * Scale, FontStyle.Bold, GraphicsUnit.Pixel);
+        }
+
+        /// <summary>Display face at an absolute pixel size (the lock screen scales by itself).</summary>
+        public static Font Display(float absolutePx, bool semibold)
+        {
+            ResolveFamilies();
+            return new Font(semibold ? _displaySemibold : _displayFamily, absolutePx, FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+
+        /// <summary>Text face at an absolute pixel size.</summary>
+        public static Font TextAbsolute(float absolutePx, bool semibold)
+        {
+            ResolveFamilies();
+            return new Font(semibold ? _textSemibold : _textFamily, absolutePx, FontStyle.Regular, GraphicsUnit.Pixel);
+        }
+
+        private static void ResolveFamilies()
+        {
+            if (_textFamily != null)
+            {
+                return;
+            }
+
+            bool variable = false;
+            try
+            {
+                using (var fonts = new InstalledFontCollection())
+                {
+                    foreach (FontFamily family in fonts.Families)
+                    {
+                        if (family.Name == "Segoe UI Variable Text")
+                        {
+                            variable = true;
+                            break;
+                        }
+                    }
+                }
+            }
+            catch
+            {
+                variable = false;
+            }
+
+            if (variable)
+            {
+                // GDI truncates family names to 31 characters; these are the names Windows 11 registers.
+                _textFamily = "Segoe UI Variable Text";
+                _textSemibold = "Segoe UI Variable Text Semibold";
+                _displayFamily = "Segoe UI Variable Display";
+                _displaySemibold = "Segoe UI Variable Display Semib";
+            }
+            else
+            {
+                _textFamily = "Segoe UI";
+                _textSemibold = "Segoe UI Semibold";
+                _displayFamily = "Segoe UI";
+                _displaySemibold = "Segoe UI Semibold";
+            }
+        }
+
+        // ---- Geometry ------------------------------------------------------------------------
+
+        public const float CornerRadius = 7f;
+
         public static GraphicsPath RoundedRect(RectangleF bounds, float radius)
         {
             var path = new GraphicsPath();
@@ -119,16 +294,7 @@ namespace RidgeKey.App
                 return path;
             }
 
-            if (d > bounds.Width)
-            {
-                d = bounds.Width;
-            }
-
-            if (d > bounds.Height)
-            {
-                d = bounds.Height;
-            }
-
+            d = Math.Min(d, Math.Min(bounds.Width, bounds.Height));
             path.AddArc(bounds.X, bounds.Y, d, d, 180, 90);
             path.AddArc(bounds.Right - d, bounds.Y, d, d, 270, 90);
             path.AddArc(bounds.Right - d, bounds.Bottom - d, d, d, 0, 90);
@@ -137,7 +303,28 @@ namespace RidgeKey.App
             return path;
         }
 
-        /// <summary>Draws the RidgeKey fingerprint emblem (crisp strokes, no glow).</summary>
+        /// <summary>Soft drop shadow under a rounded shape (a few stacked translucent passes).</summary>
+        public static void DrawSoftShadow(Graphics g, RectangleF rect, float radius, float offsetY, float spread, int alpha)
+        {
+            int steps = 4;
+            for (int i = steps; i >= 1; i--)
+            {
+                float grow = spread * i / steps;
+                var r = new RectangleF(rect.X - grow, rect.Y - grow + offsetY, rect.Width + grow * 2f, rect.Height + grow * 2f);
+                using (GraphicsPath p = RoundedRect(r, radius + grow))
+                using (var b = new SolidBrush(Color.FromArgb(Math.Max(1, alpha / (i + 1)), 0, 0, 0)))
+                {
+                    g.FillPath(b, p);
+                }
+            }
+        }
+
+        // ---- Marks and glyphs ------------------------------------------------------------------
+
+        /// <summary>
+        /// Draws the RidgeKey fingerprint mark: domed ridges around a short core, optically centred
+        /// in <paramref name="bounds"/>. Small sizes get fewer ridges so the gaps stay open.
+        /// </summary>
         public static void DrawFingerprint(Graphics g, RectangleF bounds, Color color, float penWidth)
         {
             float size = Math.Min(bounds.Width, bounds.Height);
@@ -146,372 +333,187 @@ namespace RidgeKey.App
                 return;
             }
 
-            float cx = bounds.X + bounds.Width / 2f;
-            float cy = bounds.Y + bounds.Height / 2f;
-
             var oldMode = g.SmoothingMode;
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
-            float w = Math.Max(1.4f, penWidth);
-            float[] rx = { 0.315f, 0.262f, 0.209f, 0.156f, 0.103f };
-            float[] ry = { 0.365f, 0.303f, 0.241f, 0.179f, 0.117f };
-            float[] yOff = { -0.015f, 0.000f, 0.015f, 0.031f, 0.048f };
+            const float startAngle = 146f;
+            const float sweepAngle = 248f;
+            float w = Math.Max(1.2f, penWidth);
 
-            for (int i = 0; i < rx.Length; i++)
+            // The dome spans from -ry to +0.56 ry around its centre, so the centre sits below the middle.
+            float outerRy = (size - w) / 1.56f;
+            float outerRx = outerRy * 0.863f;
+            float innerRx = outerRx * 0.30f;
+            float cx = bounds.X + bounds.Width / 2f;
+            float cy = bounds.Y + bounds.Height / 2f + outerRy * 0.22f;
+
+            int ridges = Math.Max(3, Math.Min(5, 1 + (int)((outerRx - innerRx) / (w * 1.9f))));
+            using (var pen = new Pen(color, w))
             {
-                var rect = new RectangleF(
-                    cx - size * rx[i],
-                    cy + size * yOff[i] - size * ry[i],
-                    size * rx[i] * 2f,
-                    size * ry[i] * 2f);
-                int alpha = 255 - i * 22;
-                using (var pen = new Pen(Color.FromArgb(alpha, color), w))
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                for (int i = 0; i < ridges; i++)
                 {
-                    pen.StartCap = LineCap.Round;
-                    pen.EndCap = LineCap.Round;
-                    g.DrawArc(pen, rect, 146f, 248f);
+                    float t = i / (float)(ridges - 1);
+                    float rx = outerRx + (innerRx - outerRx) * t;
+                    float ry = rx / 0.863f;
+                    float y = cy + outerRy * 0.16f * t;
+                    g.DrawArc(pen, cx - rx, y - ry, rx * 2f, ry * 2f, startAngle, sweepAngle);
                 }
-            }
 
-            // Core ridge
-            float coreRx = size * 0.052f;
-            float coreRy = size * 0.070f;
-            var core = new RectangleF(cx - coreRx, cy + size * 0.11f - coreRy, coreRx * 2f, coreRy * 2f);
-            using (var corePen = new Pen(color, w))
-            {
-                corePen.StartCap = LineCap.Round;
-                corePen.EndCap = LineCap.Round;
-                g.DrawArc(corePen, core, 195f, 150f);
+                float coreY = cy + outerRy * 0.16f;
+                g.DrawLine(pen, cx, coreY, cx, coreY + outerRy * 0.2f);
             }
 
             g.SmoothingMode = oldMode;
         }
 
-        /// <summary>The app icon as drawn mark: cyan fingerprint on the deep-navy rounded tile.</summary>
+        /// <summary>The app icon: cyan fingerprint on a navy rounded square with a soft shadow.</summary>
+        public static void DrawAppIcon(Graphics g, RectangleF bounds, bool shadow = true)
+        {
+            var oldMode = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            float radius = bounds.Width * 0.225f;
+            if (shadow)
+            {
+                DrawSoftShadow(g, bounds, radius, bounds.Width * 0.03f, bounds.Width * 0.06f, 70);
+            }
+
+            using (GraphicsPath path = RoundedRect(bounds, radius))
+            using (var fill = new LinearGradientBrush(bounds, Color.FromArgb(22, 48, 90), LogoTile, LinearGradientMode.Vertical))
+            {
+                g.FillPath(fill, path);
+            }
+
+            float inset = bounds.Width * 0.22f;
+            DrawFingerprint(g, RectangleF.Inflate(bounds, -inset, -inset), BrandCyan, Math.Max(1.2f, bounds.Width * 0.04f));
+            g.SmoothingMode = oldMode;
+        }
+
+        /// <summary>Kept for callers that draw the brand tile without a shadow.</summary>
         public static void DrawLogoTile(Graphics g, RectangleF bounds)
         {
-            var oldMode = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath path = RoundedRect(bounds, bounds.Width * 0.22f))
-            using (var fill = new SolidBrush(LogoTile))
-            {
-                g.FillPath(fill, path);
-            }
-
-            float inset = bounds.Width * 0.12f;
-            var inner = RectangleF.Inflate(bounds, -inset, -inset);
-            DrawFingerprint(g, inner, Accent, Math.Max(1.3f, bounds.Width * 0.065f));
-            g.SmoothingMode = oldMode;
+            DrawAppIcon(g, bounds, false);
         }
 
-        /// <summary>
-        /// The emblem inside its lamp ring: a hairline outer circle and a 2 px ring in the aspect colour.
-        /// </summary>
-        public static void DrawEmblemRing(Graphics g, RectangleF bounds, Color tone, float scale)
+        /// <summary>A tick drawn up to <paramref name="progress"/> (0..1) of its length.</summary>
+        public static void DrawCheck(Graphics g, RectangleF box, Color color, float width, float progress = 1f)
         {
-            float size = Math.Min(bounds.Width, bounds.Height);
-            float cx = bounds.X + bounds.Width / 2f;
-            float cy = bounds.Y + bounds.Height / 2f;
-            var oldMode = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            float outer = size / 2f - 1f;
-            using (var hair = new Pen(HairlineStrong, Math.Max(1f, scale)))
+            var a = new PointF(box.X + box.Width * 0.25f, box.Y + box.Height * 0.52f);
+            var b = new PointF(box.X + box.Width * 0.43f, box.Y + box.Height * 0.70f);
+            var c = new PointF(box.X + box.Width * 0.77f, box.Y + box.Height * 0.33f);
+            float l1 = Distance(a, b);
+            float l2 = Distance(b, c);
+            float drawn = (l1 + l2) * Math.Max(0f, Math.Min(1f, progress));
+            if (drawn <= 0.01f)
             {
-                g.DrawEllipse(hair, cx - outer, cy - outer, outer * 2f, outer * 2f);
+                return;
             }
 
-            float ring = outer - size * 0.07f;
-            using (var ringPen = new Pen(tone, Math.Max(1.5f, 2.2f * scale)))
-            {
-                g.DrawEllipse(ringPen, cx - ring, cy - ring, ring * 2f, ring * 2f);
-            }
-
-            float fp = size * 0.56f;
-            DrawFingerprint(g, new RectangleF(cx - fp / 2f, cy - fp / 2f, fp, fp), tone, Math.Max(2f, size * 0.025f));
-            g.SmoothingMode = oldMode;
-        }
-
-        /// <summary>A signal lamp: dark housing with the aspect light inside.</summary>
-        public static void DrawLamp(Graphics g, PointF center, float diameter, Color light)
-        {
-            var oldMode = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            float r = diameter / 2f;
-            using (var housing = new SolidBrush(Ink))
-            {
-                g.FillEllipse(housing, center.X - r, center.Y - r, diameter, diameter);
-            }
-
-            float lr = r * 0.62f;
-            using (var lamp = new SolidBrush(light))
-            {
-                g.FillEllipse(lamp, center.X - lr, center.Y - lr, lr * 2f, lr * 2f);
-            }
-
-            g.SmoothingMode = oldMode;
-        }
-
-        /// <summary>
-        /// The signature status sign: an enamel band whose ground is the aspect (off-white when
-        /// normal), a signal lamp, the message (first line semibold), and a trailing "n/N" counter cell
-        /// when the message ends with one.
-        /// </summary>
-        public static void DrawStatusBand(Graphics g, RectangleF rect, string text, StatusTone tone, Font titleFont, Font bodyFont, float scale, string fallbackCounter = null)
-        {
-            text = text ?? string.Empty;
-            Color ground;
-            Color ink = Ink;
-            switch (tone)
-            {
-                case StatusTone.Warning:
-                    ground = Warning;
-                    break;
-                case StatusTone.Error:
-                    ground = Danger;
-                    break;
-                case StatusTone.Success:
-                    ground = Success;
-                    break;
-                case StatusTone.Muted:
-                    ground = Panel;
-                    ink = TextMuted;
-                    break;
-                default:
-                    ground = Enamel;
-                    break;
-            }
-
-            var oldMode = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath path = RoundedRect(rect, CornerRadius * scale))
-            using (var fill = new SolidBrush(ground))
-            {
-                g.FillPath(fill, path);
-                if (tone == StatusTone.Muted)
-                {
-                    using (var pen = new Pen(Hairline, 1f))
-                    {
-                        g.DrawPath(pen, path);
-                    }
-                }
-            }
-
-            float pad = 22f * scale;
-            float plate = Math.Min(rect.Height - 16f * scale, 44f * scale);
-            float plateX = rect.X + (rect.Height - plate) / 2f;
-            DrawPictogramPlate(g, new RectangleF(plateX, rect.Y + (rect.Height - plate) / 2f, plate, plate), tone, scale);
-            float lampD = plate;
-            pad = plateX - rect.X;
-
-            string counter = null;
-            string[] lines = text.Replace("\r\n", "\n").Split('\n');
-            string first = lines[0];
-            Match match = CounterPattern.Match(first);
-            if (match.Success)
-            {
-                counter = match.Groups[1].Value.Replace(" ", string.Empty);
-                first = first.Substring(0, match.Index);
-            }
-            else if (!string.IsNullOrEmpty(fallbackCounter))
-            {
-                counter = fallbackCounter;
-            }
-
-            float textLeft = rect.X + pad + lampD + 16f * scale;
-            float textRight = rect.Right - pad;
-            if (counter != null)
-            {
-                Size cs = TextRenderer.MeasureText(g, counter, titleFont, Size.Empty, TextFormatFlags.NoPadding);
-                float cellW = cs.Width + 24f * scale;
-                float cellX = rect.Right - pad - cellW;
-                using (var sep = new Pen(Color.FromArgb(70, ink), 1f))
-                {
-                    g.DrawLine(sep, cellX, rect.Y + rect.Height * 0.24f, cellX, rect.Bottom - rect.Height * 0.24f);
-                }
-
-                TextRenderer.DrawText(
-                    g,
-                    counter,
-                    titleFont,
-                    Rectangle.Round(new RectangleF(cellX, rect.Y, cellW + pad * 0.4f, rect.Height)),
-                    ink,
-                    ground,
-                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-                textRight = cellX - 14f * scale;
-            }
-
-            var textRect = new RectangleF(textLeft, rect.Y, Math.Max(10f, textRight - textLeft), rect.Height);
-            if (lines.Length == 1)
-            {
-                // Long copy wraps inside the band rather than widening it, breaking after the dash
-                // so each clause keeps its own line.
-                first = BreakAtDash(g, first, titleFont, textRect.Width);
-                Size need = TextRenderer.MeasureText(g, first, titleFont, new Size((int)textRect.Width, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-                float top = rect.Y + Math.Max(0f, (rect.Height - need.Height) / 2f);
-                TextRenderer.DrawText(
-                    g,
-                    first,
-                    titleFont,
-                    Rectangle.Round(new RectangleF(textLeft, top, textRect.Width, Math.Min(rect.Height, need.Height + 2f))),
-                    ink,
-                    ground,
-                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak | TextFormatFlags.EndEllipsis);
-            }
-            else
-            {
-                string rest = string.Join(" ", lines, 1, lines.Length - 1);
-                Size h1 = TextRenderer.MeasureText(g, "Ag", titleFont, Size.Empty, TextFormatFlags.NoPadding);
-                int restWidth = (int)textRect.Width;
-                Size h2 = TextRenderer.MeasureText(g, rest, bodyFont, new Size(restWidth, int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding);
-                float gap = 3f * scale;
-                float total = h1.Height + gap + h2.Height;
-                float top = rect.Y + (rect.Height - total) / 2f;
-                TextRenderer.DrawText(
-                    g,
-                    first,
-                    titleFont,
-                    Rectangle.Round(new RectangleF(textLeft, top, textRect.Width, h1.Height)),
-                    ink,
-                    ground,
-                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
-                TextRenderer.DrawText(
-                    g,
-                    rest,
-                    bodyFont,
-                    Rectangle.Round(new RectangleF(textLeft, top + h1.Height + gap, textRect.Width, h2.Height + 2f)),
-                    ink,
-                    ground,
-                    TextFormatFlags.Left | TextFormatFlags.Top | TextFormatFlags.NoPadding | TextFormatFlags.WordBreak);
-            }
-
-            g.SmoothingMode = oldMode;
-        }
-
-        /// <summary>Height of the single-line band message when wrapped at the band's text width.</summary>
-        public static float MeasureStatusTextHeight(Graphics g, string text, Font titleFont, float bandWidth, float bandHeight, float scale, bool hasCounter)
-        {
-            string first = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n')[0];
-            Match match = CounterPattern.Match(first);
-            float counterW = 0f;
-            if (match.Success || hasCounter)
-            {
-                string c = match.Success ? match.Groups[1].Value : "0/0";
-                if (match.Success)
-                {
-                    first = first.Substring(0, match.Index);
-                }
-
-                counterW = TextRenderer.MeasureText(g, c, titleFont, Size.Empty, TextFormatFlags.NoPadding).Width + 24f * scale + 14f * scale;
-            }
-
-            float plate = Math.Min(bandHeight - 16f * scale, 44f * scale);
-            float pad = (bandHeight - plate) / 2f;
-            float textW = bandWidth - pad - plate - 16f * scale - pad - counterW;
-            first = BreakAtDash(g, first, titleFont, Math.Max(10f, textW));
-            return TextRenderer.MeasureText(g, first, titleFont, new Size((int)Math.Max(10f, textW), int.MaxValue), TextFormatFlags.WordBreak | TextFormatFlags.NoPadding).Height;
-        }
-
-        private static string BreakAtDash(Graphics g, string text, Font font, float width)
-        {
-            int dash = text.IndexOf(" — ", StringComparison.Ordinal);
-            if (dash < 0)
-            {
-                return text;
-            }
-
-            Size one = TextRenderer.MeasureText(g, text, font, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-            if (one.Width <= width)
-            {
-                return text;
-            }
-
-            return text.Substring(0, dash) + " —\r\n" + text.Substring(dash + 3);
-        }
-
-        /// <summary>Width the band needs to show its first line without truncation.</summary>
-        public static float MeasureStatusBand(Graphics g, string text, Font titleFont, float height, float scale)
-        {
-            string first = (text ?? string.Empty).Replace("\r\n", "\n").Split('\n')[0];
-            float extra = 0f;
-            Match match = CounterPattern.Match(first);
-            if (match.Success)
-            {
-                Size cs = TextRenderer.MeasureText(g, match.Groups[1].Value, titleFont, Size.Empty, TextFormatFlags.NoPadding);
-                extra = cs.Width + 24f * scale + 14f * scale;
-                first = first.Substring(0, match.Index);
-            }
-
-            Size ts = TextRenderer.MeasureText(g, first, titleFont, Size.Empty, TextFormatFlags.NoPadding | TextFormatFlags.SingleLine);
-            float plate = Math.Min(height - 16f * scale, 44f * scale);
-            float pad = (height - plate) / 2f;
-            return pad + plate + 16f * scale + ts.Width + extra + pad + 8f * scale;
-        }
-
-        /// <summary>
-        /// Wayfinding pictogram inset: a dark plate carrying a drawn symbol for the aspect, so the
-        /// state reads without colour: fingerprint (proceed), ! (caution), x (stop), tick (clear), dots (idle).
-        /// </summary>
-        public static void DrawPictogramPlate(Graphics g, RectangleF plate, StatusTone tone, float scale)
-        {
-            var oldMode = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-            using (GraphicsPath path = RoundedRect(plate, CornerRadius * scale))
-            using (var fill = new SolidBrush(tone == StatusTone.Muted ? Hairline : Ink))
-            {
-                g.FillPath(fill, path);
-            }
-
-            float cx = plate.X + plate.Width / 2f;
-            float cy = plate.Y + plate.Height / 2f;
-            float u = plate.Width;
-            Color light = tone == StatusTone.Normal ? Accent : (tone == StatusTone.Muted ? TextMuted : LampColor(tone));
-            using (var pen = new Pen(light, Math.Max(2f, u * 0.09f)))
-            using (var brush = new SolidBrush(light))
+            using (var pen = new Pen(color, width))
             {
                 pen.StartCap = LineCap.Round;
                 pen.EndCap = LineCap.Round;
                 pen.LineJoin = LineJoin.Round;
-                switch (tone)
+                if (drawn <= l1)
                 {
-                    case StatusTone.Warning:
-                        g.DrawLine(pen, cx, cy - u * 0.24f, cx, cy + u * 0.06f);
-                        float d = u * 0.11f;
-                        g.FillEllipse(brush, cx - d / 2f, cy + u * 0.18f, d, d);
-                        break;
-                    case StatusTone.Error:
-                        float x = u * 0.2f;
-                        g.DrawLine(pen, cx - x, cy - x, cx + x, cy + x);
-                        g.DrawLine(pen, cx + x, cy - x, cx - x, cy + x);
-                        break;
-                    case StatusTone.Success:
-                        g.DrawLines(pen, new[]
-                        {
-                            new PointF(cx - u * 0.22f, cy + u * 0.01f),
-                            new PointF(cx - u * 0.06f, cy + u * 0.17f),
-                            new PointF(cx + u * 0.23f, cy - u * 0.16f)
-                        });
-                        break;
-                    case StatusTone.Muted:
-                        float dd = u * 0.09f;
-                        for (int i = -1; i <= 1; i++)
-                        {
-                            g.FillEllipse(brush, cx + i * u * 0.2f - dd / 2f, cy - dd / 2f, dd, dd);
-                        }
-
-                        break;
-                    default:
-                        float fp = u * 0.78f;
-                        DrawFingerprint(g, new RectangleF(cx - fp / 2f, cy - fp / 2f, fp, fp), light, Math.Max(1.4f, u * 0.055f));
-                        break;
+                    g.DrawLine(pen, a, Lerp(a, b, drawn / l1));
                 }
+                else
+                {
+                    g.DrawLines(pen, new[] { a, b, Lerp(b, c, (drawn - l1) / l2) });
+                }
+            }
+        }
+
+        public static void DrawCross(Graphics g, RectangleF box, Color color, float width)
+        {
+            float x = box.Width * 0.3f;
+            float cx = box.X + box.Width / 2f;
+            float cy = box.Y + box.Height / 2f;
+            using (var pen = new Pen(color, width))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                g.DrawLine(pen, cx - x, cy - x, cx + x, cy + x);
+                g.DrawLine(pen, cx + x, cy - x, cx - x, cy + x);
+            }
+        }
+
+        public static void DrawExclamation(Graphics g, RectangleF box, Color color, float width)
+        {
+            float cx = box.X + box.Width / 2f;
+            using (var pen = new Pen(color, width))
+            using (var brush = new SolidBrush(color))
+            {
+                pen.StartCap = LineCap.Round;
+                pen.EndCap = LineCap.Round;
+                g.DrawLine(pen, cx, box.Y + box.Height * 0.22f, cx, box.Y + box.Height * 0.58f);
+                float d = width * 1.1f;
+                g.FillEllipse(brush, cx - d / 2f, box.Y + box.Height * 0.74f - d / 2f, d, d);
+            }
+        }
+
+        /// <summary>A filled circle carrying the symbol for a tone (tick, cross, !, dot).</summary>
+        public static void DrawToneBadge(Graphics g, RectangleF box, StatusTone tone, Color color)
+        {
+            var oldMode = g.SmoothingMode;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            using (var fill = new SolidBrush(color))
+            {
+                g.FillEllipse(fill, box);
+            }
+
+            float w = Math.Max(1.4f, box.Width * 0.13f);
+            switch (tone)
+            {
+                case StatusTone.Success:
+                    DrawCheck(g, box, Color.White, w);
+                    break;
+                case StatusTone.Error:
+                    DrawCross(g, RectangleF.Inflate(box, -box.Width * 0.06f, -box.Height * 0.06f), Color.White, w);
+                    break;
+                case StatusTone.Warning:
+                    DrawExclamation(g, box, Color.White, w);
+                    break;
+                default:
+                    float d = box.Width * 0.34f;
+                    using (var dot = new SolidBrush(Color.White))
+                    {
+                        g.FillEllipse(dot, box.X + (box.Width - d) / 2f, box.Y + (box.Height - d) / 2f, d, d);
+                    }
+
+                    break;
             }
 
             g.SmoothingMode = oldMode;
         }
 
-        /// <summary>Dark native title bar (Windows 10 2004+/11) and a graphite caption on Windows 11.</summary>
-        public static void ApplyWindowChrome(Form form)
+        private static float Distance(PointF a, PointF b)
+        {
+            float dx = b.X - a.X;
+            float dy = b.Y - a.Y;
+            return (float)Math.Sqrt(dx * dx + dy * dy);
+        }
+
+        private static PointF Lerp(PointF a, PointF b, float t)
+        {
+            return new PointF(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
+        }
+
+        // ---- Windows -----------------------------------------------------------------------------
+
+        /// <summary>Shared defaults for RidgeKey dialogs.</summary>
+        public static void StyleDialog(Form form)
+        {
+            form.BackColor = Ground;
+            form.ForeColor = TextPrimary;
+            form.Font = Text(13f);
+            form.AutoScaleMode = AutoScaleMode.None;
+        }
+
+        /// <summary>Asks Windows 11 for rounded corners and a themed border; no effect elsewhere.</summary>
+        public static void ApplyWindowCorners(Form form)
         {
             if (form == null || !form.IsHandleCreated)
             {
@@ -520,54 +522,84 @@ namespace RidgeKey.App
 
             try
             {
-                int on = 1;
-                if (DwmSetWindowAttribute(form.Handle, 20, ref on, sizeof(int)) != 0)
-                {
-                    DwmSetWindowAttribute(form.Handle, 19, ref on, sizeof(int));
-                }
-
-                int caption = ColorTranslator.ToWin32(Ground);
-                DwmSetWindowAttribute(form.Handle, 35, ref caption, sizeof(int));
-                int border = ColorTranslator.ToWin32(Hairline);
+                int round = 2; // DWMWCP_ROUND
+                DwmSetWindowAttribute(form.Handle, 33, ref round, sizeof(int));
+                int border = ColorTranslator.ToWin32(IsLight ? Color.FromArgb(200, 200, 205) : Color.FromArgb(70, 70, 74));
                 DwmSetWindowAttribute(form.Handle, 34, ref border, sizeof(int));
+                int dark = IsLight ? 0 : 1;
+                DwmSetWindowAttribute(form.Handle, 20, ref dark, sizeof(int));
             }
             catch
             {
-                // Older Windows: keep the default title bar.
+                // Older Windows: square corners.
             }
         }
 
-        /// <summary>Shared setup for RidgeKey's modal dialogs.</summary>
-        public static void StyleDialog(Form form)
+        /// <summary>Gives a scrolling control scrollbars that match the light/dark palette.</summary>
+        public static void ApplyScrollTheme(Control control)
         {
-            form.BackColor = Ground;
-            form.ForeColor = TextPrimary;
-            form.Font = Font(9.75f);
-            form.HandleCreated += delegate { ApplyWindowChrome(form); };
+            try
+            {
+                SetWindowTheme(control.Handle, IsLight ? "Explorer" : "DarkMode_Explorer", null);
+            }
+            catch
+            {
+                // Older Windows: standard scrollbars.
+            }
         }
 
-        /// <summary>A horizontal 1 px hairline.</summary>
+        /// <summary>Rectangle from 96-dpi layout values, in device pixels.</summary>
+        public static Rectangle Box(int x, int y, int width, int height)
+        {
+            return new Rectangle(Px(x), Px(y), Px(width), Px(height));
+        }
+
+        /// <summary>Transparent label laid out in 96-dpi units.</summary>
+        public static Label MakeLabel(string text, Font font, Color color, int x, int y, int width, int height, ContentAlignment align = ContentAlignment.TopLeft)
+        {
+            return new PlainLabel
+            {
+                Text = text,
+                Font = font,
+                ForeColor = color,
+                BackColor = Color.Transparent,
+                AutoSize = false,
+                UseMnemonic = false,
+                TextAlign = align,
+                Bounds = Box(x, y, width, height)
+            };
+        }
+
+        /// <summary>A separator line.</summary>
         public static Control Rule(int x, int y, int width)
         {
             return new Panel
             {
-                Bounds = new Rectangle(x, y, width, 1),
+                Bounds = new Rectangle(Px(x), Px(y), Px(width), 1),
                 BackColor = Hairline,
                 TabStop = false
             };
         }
 
-        /// <summary>Applies a dark native control theme (Windows 10 1809+); older systems keep the default.</summary>
-        public static void ApplyDarkControlTheme(Control control, string theme)
+        private static bool ReadIsLightMode()
         {
             try
             {
-                SetWindowTheme(control.Handle, theme, null);
+                using (RegistryKey key = Registry.CurrentUser.OpenSubKey(@"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize"))
+                {
+                    object value = key == null ? null : key.GetValue("AppsUseLightTheme");
+                    if (value is int)
+                    {
+                        return (int)value != 0;
+                    }
+                }
             }
             catch
             {
-                // Theme not available.
+                // Default to light.
             }
+
+            return true;
         }
 
         [DllImport("uxtheme.dll", CharSet = CharSet.Unicode)]
@@ -575,364 +607,80 @@ namespace RidgeKey.App
 
         [DllImport("dwmapi.dll")]
         private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
-    }
 
-    internal enum SignButtonKind
-    {
-        Secondary,
-        Primary,
-        Danger
-    }
-
-    /// <summary>A sign-plate button: 4 px corners, hairline or enamel outline, cyan only when primary.</summary>
-    internal sealed class SignButton : Button
-    {
-        private bool _hover;
-        private bool _pressed;
-        private SignButtonKind _kind;
-
-        public SignButtonKind Kind
+        private sealed class Palette
         {
-            get { return _kind; }
-            set
+            public bool IsLight;
+            public Color Window;
+            public Color TitleBar;
+            public Color Group;
+            public Color Hover;
+            public Color Separator;
+            public Color ControlBorder;
+            public Color ControlFace;
+            public Color Label;
+            public Color Secondary;
+            public Color Tertiary;
+            public Color Accent;
+            public Color AccentPressed;
+            public Color OnAccent;
+            public Color Red;
+            public Color Green;
+            public Color Orange;
+            public Color ToggleOff;
+            public Color ToggleEdge;
+
+            public static Palette Light()
             {
-                _kind = value;
-                Invalidate();
-            }
-        }
-
-        public SignButton()
-        {
-            SetStyle(
-                ControlStyles.UserPaint |
-                ControlStyles.AllPaintingInWmPaint |
-                ControlStyles.OptimizedDoubleBuffer |
-                ControlStyles.ResizeRedraw,
-                true);
-            FlatStyle = FlatStyle.Flat;
-            FlatAppearance.BorderSize = 0;
-            ForeColor = UiTheme.TextPrimary;
-            Font = UiTheme.Semibold(10f);
-            Cursor = Cursors.Hand;
-            TabStop = true;
-            Size = new Size(160, 38);
-        }
-
-        protected override void OnMouseEnter(EventArgs e)
-        {
-            base.OnMouseEnter(e);
-            _hover = true;
-            Invalidate();
-        }
-
-        protected override void OnMouseLeave(EventArgs e)
-        {
-            base.OnMouseLeave(e);
-            _hover = false;
-            _pressed = false;
-            Invalidate();
-        }
-
-        protected override void OnMouseDown(MouseEventArgs mevent)
-        {
-            base.OnMouseDown(mevent);
-            _pressed = true;
-            Invalidate();
-        }
-
-        protected override void OnMouseUp(MouseEventArgs mevent)
-        {
-            base.OnMouseUp(mevent);
-            _pressed = false;
-            Invalidate();
-        }
-
-        protected override void OnEnabledChanged(EventArgs e)
-        {
-            base.OnEnabledChanged(e);
-            Invalidate();
-        }
-
-        protected override void OnGotFocus(EventArgs e)
-        {
-            base.OnGotFocus(e);
-            Invalidate();
-        }
-
-        protected override void OnLostFocus(EventArgs e)
-        {
-            base.OnLostFocus(e);
-            Invalidate();
-        }
-
-        protected override void OnPaint(PaintEventArgs pevent)
-        {
-            Graphics g = pevent.Graphics;
-            Color canvas = Parent != null ? Parent.BackColor : UiTheme.Ground;
-            g.Clear(canvas);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            Color fill;
-            Color border;
-            Color text;
-            switch (_kind)
-            {
-                case SignButtonKind.Primary:
-                    fill = _pressed ? Color.FromArgb(22, 170, 192) : (_hover ? UiTheme.AccentHover : UiTheme.Accent);
-                    border = fill;
-                    text = UiTheme.Ink;
-                    break;
-                case SignButtonKind.Danger:
-                    fill = _pressed ? Color.FromArgb(70, 30, 34) : (_hover ? Color.FromArgb(52, 28, 31) : canvas);
-                    border = Color.FromArgb(150, UiTheme.Danger);
-                    text = UiTheme.DangerText;
-                    break;
-                default:
-                    fill = _pressed ? UiTheme.Hairline : (_hover ? UiTheme.PanelHover : canvas);
-                    border = _hover ? UiTheme.TextMuted : UiTheme.HairlineStrong;
-                    text = UiTheme.TextPrimary;
-                    break;
-            }
-
-            if (!Enabled)
-            {
-                fill = _kind == SignButtonKind.Primary ? UiTheme.Hairline : canvas;
-                border = UiTheme.Hairline;
-                text = UiTheme.TextFaint;
-            }
-
-            var rect = new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f);
-            if (Focused && ShowFocusCues)
-            {
-                using (GraphicsPath ring = UiTheme.RoundedRect(rect, UiTheme.CornerRadius + 1f))
-                using (var ringPen = new Pen(UiTheme.Accent, 2f))
+                return new Palette
                 {
-                    g.DrawPath(ringPen, ring);
-                }
-
-                rect.Inflate(-3f, -3f);
+                    IsLight = true,
+                    Window = Color.FromArgb(245, 245, 247),
+                    TitleBar = Color.FromArgb(236, 236, 238),
+                    Group = Color.FromArgb(255, 255, 255),
+                    Hover = Color.FromArgb(232, 232, 236),
+                    Separator = Color.FromArgb(227, 227, 230),
+                    ControlBorder = Color.FromArgb(200, 200, 206),
+                    ControlFace = Color.FromArgb(255, 255, 255),
+                    Label = Color.FromArgb(29, 29, 31),
+                    Secondary = Color.FromArgb(110, 110, 115),
+                    Tertiary = Color.FromArgb(116, 116, 121),
+                    Accent = Color.FromArgb(0, 122, 178),
+                    AccentPressed = Color.FromArgb(0, 100, 148),
+                    OnAccent = Color.White,
+                    Red = Color.FromArgb(215, 45, 49),
+                    Green = Color.FromArgb(30, 140, 77),
+                    Orange = Color.FromArgb(168, 96, 0),
+                    ToggleOff = Color.FromArgb(222, 222, 226),
+                    ToggleEdge = Color.FromArgb(142, 142, 147)
+                };
             }
 
-            using (GraphicsPath path = UiTheme.RoundedRect(rect, UiTheme.CornerRadius))
-            using (var brush = new SolidBrush(fill))
-            using (var pen = new Pen(border, 1f))
+            public static Palette Dark()
             {
-                g.FillPath(brush, path);
-                g.DrawPath(pen, path);
-            }
-
-            TextRenderer.DrawText(
-                g,
-                Text,
-                Font,
-                Rectangle.Round(rect),
-                text,
-                TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding | TextFormatFlags.EndEllipsis | TextFormatFlags.SingleLine);
-        }
-    }
-
-    /// <summary>Checkbox drawn in the theme: hairline box, cyan fill with an ink tick when checked.</summary>
-    internal sealed class SignCheckBox : CheckBox
-    {
-        public SignCheckBox()
-        {
-            SetStyle(
-                ControlStyles.UserPaint |
-                ControlStyles.AllPaintingInWmPaint |
-                ControlStyles.OptimizedDoubleBuffer |
-                ControlStyles.ResizeRedraw,
-                true);
-            Cursor = Cursors.Hand;
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            Color canvas = Parent != null ? Parent.BackColor : UiTheme.Ground;
-            g.Clear(canvas);
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            int box = 16;
-            var rect = new RectangleF(1.5f, (Height - box) / 2f, box, box);
-            using (GraphicsPath path = UiTheme.RoundedRect(rect, 3f))
-            {
-                if (Checked)
+                return new Palette
                 {
-                    using (var fill = new SolidBrush(Enabled ? UiTheme.Accent : UiTheme.HairlineStrong))
-                    {
-                        g.FillPath(fill, path);
-                    }
-
-                    using (var tick = new Pen(UiTheme.Ink, 2f))
-                    {
-                        tick.StartCap = LineCap.Round;
-                        tick.EndCap = LineCap.Round;
-                        tick.LineJoin = LineJoin.Round;
-                        g.DrawLines(tick, new[]
-                        {
-                            new PointF(rect.X + 3.5f, rect.Y + 8.5f),
-                            new PointF(rect.X + 6.8f, rect.Y + 11.6f),
-                            new PointF(rect.X + 12.5f, rect.Y + 4.8f)
-                        });
-                    }
-                }
-                else
-                {
-                    using (var pen = new Pen(UiTheme.TextMuted, 1f))
-                    {
-                        g.DrawPath(pen, path);
-                    }
-                }
+                    IsLight = false,
+                    Window = Color.FromArgb(30, 30, 32),
+                    TitleBar = Color.FromArgb(42, 42, 45),
+                    Group = Color.FromArgb(44, 44, 46),
+                    Hover = Color.FromArgb(58, 58, 61),
+                    Separator = Color.FromArgb(58, 58, 61),
+                    ControlBorder = Color.FromArgb(80, 80, 84),
+                    ControlFace = Color.FromArgb(62, 62, 65),
+                    Label = Color.FromArgb(245, 245, 247),
+                    Secondary = Color.FromArgb(161, 161, 166),
+                    Tertiary = Color.FromArgb(140, 140, 146),
+                    Accent = Color.FromArgb(44, 196, 232),
+                    AccentPressed = Color.FromArgb(30, 160, 196),
+                    OnAccent = Color.FromArgb(8, 22, 38),
+                    Red = Color.FromArgb(255, 92, 95),
+                    Green = Color.FromArgb(50, 209, 122),
+                    Orange = Color.FromArgb(255, 167, 51),
+                    ToggleOff = Color.FromArgb(72, 72, 74),
+                    ToggleEdge = Color.FromArgb(128, 128, 134)
+                };
             }
-
-            var textRect = new Rectangle(box + 12, 0, Width - box - 12, Height);
-            TextRenderer.DrawText(g, Text, Font, textRect, Enabled ? ForeColor : UiTheme.TextFaint, TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPadding);
-
-            if (Focused && ShowFocusCues)
-            {
-                Size ts = TextRenderer.MeasureText(g, Text, Font, Size.Empty, TextFormatFlags.NoPadding);
-                using (var focus = new Pen(UiTheme.Accent, 1f))
-                {
-                    g.DrawLine(focus, textRect.X, textRect.Y + (Height + ts.Height) / 2 + 1, textRect.X + ts.Width, textRect.Y + (Height + ts.Height) / 2 + 1);
-                }
-            }
-        }
-    }
-
-    /// <summary>The emblem in its lamp ring; the ring and ridges take the current aspect colour.</summary>
-    internal sealed class FingerprintPanel : Control
-    {
-        private Color _tone = UiTheme.Accent;
-
-        public Color Tone
-        {
-            get { return _tone; }
-            set
-            {
-                _tone = value;
-                Invalidate();
-            }
-        }
-
-        public FingerprintPanel()
-        {
-            SetStyle(
-                ControlStyles.UserPaint |
-                ControlStyles.AllPaintingInWmPaint |
-                ControlStyles.OptimizedDoubleBuffer |
-                ControlStyles.ResizeRedraw,
-                true);
-            BackColor = UiTheme.Ground;
-            TabStop = false;
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.Clear(BackColor);
-            float size = Math.Min(Width, Height) - 2f;
-            var bounds = new RectangleF((Width - size) / 2f, (Height - size) / 2f, size, size);
-            UiTheme.DrawEmblemRing(g, bounds, _tone, 1f);
-        }
-    }
-
-    /// <summary>
-    /// Status sign band for dialogs. Set <see cref="Control.Text"/> for the message and
-    /// <see cref="Control.ForeColor"/> to a theme colour (Warning, Danger, Success, TextMuted,
-    /// anything else = normal) to pick the aspect.
-    /// </summary>
-    internal sealed class StatusBand : Control
-    {
-        private Font _bodyFont;
-
-        public StatusBand()
-        {
-            SetStyle(
-                ControlStyles.UserPaint |
-                ControlStyles.AllPaintingInWmPaint |
-                ControlStyles.OptimizedDoubleBuffer |
-                ControlStyles.ResizeRedraw,
-                true);
-            BackColor = UiTheme.Ground;
-            Font = UiTheme.Semibold(11f);
-            _bodyFont = UiTheme.Font(9.75f);
-            TabStop = false;
-            AccessibleRole = AccessibleRole.StaticText;
-        }
-
-        public StatusTone Tone
-        {
-            get { return UiTheme.ToneFromColor(ForeColor); }
-        }
-
-        protected override void OnTextChanged(EventArgs e)
-        {
-            base.OnTextChanged(e);
-            AccessibleName = Text;
-            Invalidate();
-        }
-
-        protected override void OnForeColorChanged(EventArgs e)
-        {
-            base.OnForeColorChanged(e);
-            Invalidate();
-        }
-
-        protected override void Dispose(bool disposing)
-        {
-            if (disposing && _bodyFont != null)
-            {
-                _bodyFont.Dispose();
-                _bodyFont = null;
-            }
-
-            base.Dispose(disposing);
-        }
-
-        protected override void OnPaint(PaintEventArgs e)
-        {
-            Graphics g = e.Graphics;
-            g.Clear(BackColor);
-            UiTheme.DrawStatusBand(g, new RectangleF(0.5f, 0.5f, Width - 1f, Height - 1f), Text, Tone, Font, _bodyFont, 1f);
-        }
-    }
-
-    /// <summary>Graphite tray menu with hairline separators.</summary>
-    internal sealed class EnamelMenuRenderer : ToolStripProfessionalRenderer
-    {
-        public EnamelMenuRenderer()
-            : base(new EnamelColors())
-        {
-            RoundedEdges = false;
-        }
-
-        protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
-        {
-            e.TextColor = e.Item.Enabled ? UiTheme.TextPrimary : UiTheme.TextMuted;
-            base.OnRenderItemText(e);
-        }
-
-        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
-        {
-            e.ArrowColor = UiTheme.TextMuted;
-            base.OnRenderArrow(e);
-        }
-
-        private sealed class EnamelColors : ProfessionalColorTable
-        {
-            public override Color ToolStripDropDownBackground { get { return UiTheme.Panel; } }
-            public override Color ImageMarginGradientBegin { get { return UiTheme.Panel; } }
-            public override Color ImageMarginGradientMiddle { get { return UiTheme.Panel; } }
-            public override Color ImageMarginGradientEnd { get { return UiTheme.Panel; } }
-            public override Color MenuBorder { get { return UiTheme.HairlineStrong; } }
-            public override Color MenuItemBorder { get { return UiTheme.HairlineStrong; } }
-            public override Color MenuItemSelected { get { return UiTheme.PanelHover; } }
-            public override Color MenuItemSelectedGradientBegin { get { return UiTheme.PanelHover; } }
-            public override Color MenuItemSelectedGradientEnd { get { return UiTheme.PanelHover; } }
-            public override Color MenuItemPressedGradientBegin { get { return UiTheme.Hairline; } }
-            public override Color MenuItemPressedGradientEnd { get { return UiTheme.Hairline; } }
-            public override Color SeparatorDark { get { return UiTheme.Hairline; } }
-            public override Color SeparatorLight { get { return UiTheme.Panel; } }
         }
     }
 }
