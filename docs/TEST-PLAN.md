@@ -21,6 +21,25 @@ CI (optional, GitHub Actions `windows-latest`): build + unit tests only. Hardwar
 - Choose threshold with 0 impostor accepts and FRR ≤ 10%. If impossible, prefer 0 FAR and
   record the FRR.
 
+### Running the calibration tool
+
+`tools/RidgeKey.Calibrate` automates this test. Exit RidgeKey first (the tool needs the scanner),
+then run:
+
+```powershell
+dotnet run --project tools\RidgeKey.Calibrate -- --genuine 50 --impostor 200
+```
+
+- Step 1 records the best `MatchISO` score of each genuine attempt against all enrolled
+  templates; step 2 does the same for non-enrolled fingers. Reads below `min_quality` are not
+  counted. `Ctrl+C` stops early and reports what was recorded.
+- Scores go to `%LOCALAPPDATA%\RidgeKey\calibration\calibration-YYYYMMDD-HHMMSS.csv`, never to the
+  repo or the app log.
+- The recommendation (`ThresholdAdvisor`) is the highest impostor score plus a margin of
+  `max(200, 10%)`, rounded up to a multiple of 100 and clamped to 500–9000. It needs at least
+  20 genuine and 50 impostor attempts. The tool offers to save it to `settings.ini` only when it
+  gives zero false accepts.
+
 ## 3. Phase 1 Test Cases
 
 | ID | Case | Expected |

@@ -68,6 +68,10 @@ Full setup and troubleshooting: [docs/DEV-SETUP.md](docs/DEV-SETUP.md).
 | `--autostart` | Quiet startup (warnings only); used by the sign-in entry |
 | `--self-test` | Headless scanner check: exit `0` connected, `2` not connected, `3` error |
 
+Tune the match threshold for your scanner and fingers with the calibration tool (exit RidgeKey
+first): `dotnet run --project tools\RidgeKey.Calibrate`. See
+[docs/TEST-PLAN.md](docs/TEST-PLAN.md) §2.
+
 ## Project status
 
 - [x] Planning and design docs
