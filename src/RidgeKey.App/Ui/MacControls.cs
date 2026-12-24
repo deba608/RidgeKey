@@ -1142,7 +1142,7 @@ namespace RidgeKey.App
             }
             else
             {
-                UiTheme.DrawFingerprint(g, markBox, _shownTone, Math.Max(1.6f, r * 0.05f));
+                FingerprintMark.Draw(g, RectangleF.Inflate(markBox, r * 0.08f, r * 0.08f), _shownTone);
             }
         }
     }

@@ -321,53 +321,6 @@ namespace RidgeKey.App
 
         // ---- Marks and glyphs ------------------------------------------------------------------
 
-        /// <summary>
-        /// Draws the RidgeKey fingerprint mark: domed ridges around a short core, optically centred
-        /// in <paramref name="bounds"/>. Small sizes get fewer ridges so the gaps stay open.
-        /// </summary>
-        public static void DrawFingerprint(Graphics g, RectangleF bounds, Color color, float penWidth)
-        {
-            float size = Math.Min(bounds.Width, bounds.Height);
-            if (size <= 4f)
-            {
-                return;
-            }
-
-            var oldMode = g.SmoothingMode;
-            g.SmoothingMode = SmoothingMode.AntiAlias;
-
-            const float startAngle = 146f;
-            const float sweepAngle = 248f;
-            float w = Math.Max(1.2f, penWidth);
-
-            // The dome spans from -ry to +0.56 ry around its centre, so the centre sits below the middle.
-            float outerRy = (size - w) / 1.56f;
-            float outerRx = outerRy * 0.863f;
-            float innerRx = outerRx * 0.30f;
-            float cx = bounds.X + bounds.Width / 2f;
-            float cy = bounds.Y + bounds.Height / 2f + outerRy * 0.22f;
-
-            int ridges = Math.Max(3, Math.Min(5, 1 + (int)((outerRx - innerRx) / (w * 1.9f))));
-            using (var pen = new Pen(color, w))
-            {
-                pen.StartCap = LineCap.Round;
-                pen.EndCap = LineCap.Round;
-                for (int i = 0; i < ridges; i++)
-                {
-                    float t = i / (float)(ridges - 1);
-                    float rx = outerRx + (innerRx - outerRx) * t;
-                    float ry = rx / 0.863f;
-                    float y = cy + outerRy * 0.16f * t;
-                    g.DrawArc(pen, cx - rx, y - ry, rx * 2f, ry * 2f, startAngle, sweepAngle);
-                }
-
-                float coreY = cy + outerRy * 0.16f;
-                g.DrawLine(pen, cx, coreY, cx, coreY + outerRy * 0.2f);
-            }
-
-            g.SmoothingMode = oldMode;
-        }
-
         /// <summary>The app icon: cyan fingerprint on a navy rounded square with a soft shadow.</summary>
         public static void DrawAppIcon(Graphics g, RectangleF bounds, bool shadow = true)
         {
@@ -385,8 +338,8 @@ namespace RidgeKey.App
                 g.FillPath(fill, path);
             }
 
-            float inset = bounds.Width * 0.22f;
-            DrawFingerprint(g, RectangleF.Inflate(bounds, -inset, -inset), BrandCyan, Math.Max(1.2f, bounds.Width * 0.04f));
+            float inset = bounds.Width * (bounds.Width < 40f ? 0.125f : 0.17f);
+            FingerprintMark.Draw(g, RectangleF.Inflate(bounds, -inset, -inset), BrandCyan);
             g.SmoothingMode = oldMode;
         }
 

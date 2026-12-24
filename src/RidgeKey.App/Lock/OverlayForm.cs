@@ -796,7 +796,7 @@ namespace RidgeKey.App
             }
             else
             {
-                UiTheme.DrawFingerprint(g, mark, white, Math.Max(1.6f, 3.1f * s));
+                FingerprintMark.Draw(g, RectangleF.Inflate(mark, d * 0.04f, d * 0.04f), white);
             }
 
             // State is never colour alone: problems also carry a cross or exclamation badge.

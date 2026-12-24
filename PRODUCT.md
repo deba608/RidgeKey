@@ -51,7 +51,7 @@ local-only unlock flow. No password is stored; templates stay DPAPI-encrypted on
 ## Brand Commitments
 
 - Name: RidgeKey.
-- Logo: cyan fingerprint ridge emblem on a deep-navy rounded tile
+- Logo: cyan fingerprint, a natural loop print with broken ridges, on a deep-navy rounded tile
   (`src/RidgeKey.App/Assets/ridgekey.ico`, `assets/ridgekey-logo.png`). Binding: keep the
   icon and the emblem shape. Palette and UI around it may change.
 - Voice: plain, short, instructive status lines ("Place your finger on the scanner").
