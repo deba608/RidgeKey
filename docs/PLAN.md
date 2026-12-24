@@ -61,6 +61,10 @@ M6 status (2026-12-24): code and 54 unit/pipe tests done (ADR-008 to ADR-011). O
 smoke test of enroll and verify over the pipe with the console host
 ([DEV-SETUP.md](DEV-SETUP.md) §6). The service is not installed or registered on the laptop.
 
+M8 status (2026-12-24): `scripts/install.ps1`, `scripts/uninstall.ps1`, and
+[RECOVERY.md](RECOVERY.md) drafted and dry-run verified with `-WhatIf`. Not executed on the
+laptop yet; Credential Provider registration activates once M7 provides the DLL and CLSID.
+
 ## 5. Work Breakdown
 
 ### Phase 1
