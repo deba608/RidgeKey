@@ -22,16 +22,19 @@ Covers requirements FR-2.x. High-level diagram: [../PROJECT.md](../PROJECT.md) �
 - Supported usage scenarios: `CPUS_LOGON`, `CPUS_UNLOCK_WORKSTATION`. Return `E_NOTIMPL` for
   `CPUS_CHANGE_PASSWORD` and `CPUS_CREDUI`.
 - Fields: tile image, large text "RidgeKey", status text, "Scan fingerprint" command link.
-- On selection: background thread calls the service `Verify` over the pipe; on success calls
-  `ICredentialProviderCredentialEvents::OnCreatingWindow`/`SetFieldString` and triggers
-  `CredentialsChanged` → `GetSerialization`.
+- One tile per user that LogonUI lists; the service releases the password only for the user that
+  ran setup.
+- On selection: a background thread calls the service `verify` op over the pipe. On a match it calls
+  `ICredentialProviderEvents::CredentialsChanged`. LogonUI then enumerates again, and
+  `GetCredentialCount` returns that tile as the default with auto-logon set, which makes LogonUI
+  call `GetSerialization` (ADR-013).
 - `GetSerialization`: builds `KERB_INTERACTIVE_UNLOCK_LOGON` with `KerbWorkstationUnlockLogon`
-  for unlock and `KerbInteractiveLogon` for logon; packs with
-  `CredPackAuthenticationBuffer` or the sample's `KerbInteractiveUnlockLogonPack`; auth package
-  from `LsaLookupAuthenticationPackage(NEGOSSP_NAME)`.
-- The password is held in memory only for the serialization call; zeroed with
-  `SecureZeroMemory` afterwards.
-- Pipe timeout ≤ 15 s; on any error the tile shows a message and does nothing else.
+  for unlock and `KerbInteractiveLogon` for logon; packed like
+  the sample's `KerbInteractiveUnlockLogonPack` (string pointers are offsets into the buffer);
+  auth package from `LsaLookupAuthenticationPackage(NEGOSSP_NAME)`.
+- The password is held from the match until `GetSerialization`, for at most 5 s, then zeroed with
+  `SecureZeroMemory`.
+- Total pipe deadline ≤ 15 s, covering connect, write and read; on any error the tile shows a message and does nothing else.
 
 ## 3. Verification Service
 

@@ -3,7 +3,10 @@
 #include <windows.h>
 #include <credentialprovider.h>
 #include <string>
+#include "DllRef.h"
+#include "EventHub.h"
 #include "PipeClient.h"
+#include "SecretString.h"
 
 namespace ridgekey {
 
@@ -15,15 +18,18 @@ enum FieldId : DWORD {
     FID_NUM_FIELDS = 4
 };
 
-class RidgeKeyProvider;
-
 class RidgeKeyCredential final : public ICredentialProviderCredential2 {
 public:
     RidgeKeyCredential(
-        RidgeKeyProvider* provider,
+        EventHub* hub,
         CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
-        const std::wstring& userSid,
-        const std::wstring& qualifiedUserName);
+        const std::wstring& userSid);
+
+    // True while a verified password is waiting for GetSerialization.
+    bool IsReady();
+
+    // Stops any scan and drops any held password. Does not block.
+    void Abandon();
 
     // IUnknown
     IFACEMETHODIMP QueryInterface(REFIID riid, void** ppv) override;
@@ -54,30 +60,43 @@ public:
 
 private:
     ~RidgeKeyCredential();
-    void StartVerifyThread();
+    void StartVerify();
+    void VerifyLoop();
     void RunVerify();
-    void SetStatus(const std::wstring& status);
-    HRESULT PackCredential(
-        const std::wstring& domain,
-        const std::wstring& user,
-        const std::wstring& password,
-        CREDENTIAL_PROVIDER_CREDENTIAL_SERIALIZATION* pcpcs);
+    bool HandOver(VerifyResponse& response);
+    void SetStatus(const wchar_t* status);
 
     static DWORD WINAPI VerifyThreadProc(LPVOID param);
 
+    DllRef _dllRef;
     LONG _refCount = 1;
-    CRITICAL_SECTION _lock{};
-    RidgeKeyProvider* _provider = nullptr;
-    CREDENTIAL_PROVIDER_USAGE_SCENARIO _cpus;
+    EventHub* const _hub;
+    const CREDENTIAL_PROVIDER_USAGE_SCENARIO _cpus;
+    const std::wstring _userSid;
+    HANDLE _cancelEvent;   // set: stop the current scan
+    HANDLE _consumedEvent; // set: the pending password was used or dropped
+
+    // Guarded by _lock.
+    Lock _lock;
     ICredentialProviderCredentialEvents* _events = nullptr;
-
-    std::wstring _userSid;
-    std::wstring _qualifiedUserName;
     std::wstring _statusText = L"Place your finger on the scanner";
-
-    bool _verifying = false;
-    bool _hasCredential = false;
-    VerifyResponse _pending;
+    bool _workerRunning = false;
+    bool _verifyWanted = false;
+    bool _ready = false;
+    bool _submitted = false;
+    std::wstring _domain;
+    std::wstring _user;
+    SecretString _password;
 };
+
+// Packs an interactive logon for LSA. String "pointers" are byte offsets from the start of the
+// buffer, because LogonUI hands the buffer on to another process. Free it with CoTaskMemFree.
+HRESULT PackLogon(
+    CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
+    const std::wstring& domain,
+    const std::wstring& user,
+    const SecretString& password,
+    BYTE** ppBuffer,
+    ULONG* pcbBuffer);
 
 } // namespace ridgekey

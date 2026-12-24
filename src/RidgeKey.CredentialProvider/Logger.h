@@ -7,12 +7,11 @@
 namespace ridgekey {
 
 // Best-effort append logger for LogonUI troubleshooting.
+// The installer and service create the folder (SYSTEM + Administrators ACL). It is never created here,
+// because a folder made with inherited rights would be writable by other users.
 // NEVER pass passwords, templates, or raw pipe frames to LogLine.
 inline void LogLine(const char* message) {
     if (!message) return;
-
-    CreateDirectoryW(L"C:\\ProgramData\\RidgeKey", nullptr);
-    CreateDirectoryW(kRidgeKeyLogDir, nullptr);
 
     HANDLE hFile = CreateFileW(
         kRidgeKeyLogFile,

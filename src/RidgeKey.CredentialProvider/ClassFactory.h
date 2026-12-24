@@ -2,16 +2,13 @@
 
 #include <windows.h>
 #include <unknwn.h>
+#include "DllRef.h"
 #include "RidgeKeyProvider.h"
 
 namespace ridgekey {
 
-extern LONG g_dllRefCount;
-
 class ClassFactory final : public IClassFactory {
 public:
-    ClassFactory() { InterlockedIncrement(&g_dllRefCount); }
-
     IFACEMETHODIMP QueryInterface(REFIID riid, void** ppv) override {
         if (!ppv) return E_POINTER;
         *ppv = nullptr;
@@ -38,12 +35,14 @@ public:
         *ppv = nullptr;
         if (pUnkOuter != nullptr) return CLASS_E_NOAGGREGATION;
 
-        auto* provider = new (std::nothrow) RidgeKeyProvider();
-        if (!provider) return E_OUTOFMEMORY;
-
-        HRESULT hr = provider->QueryInterface(riid, ppv);
-        provider->Release();
-        return hr;
+        try {
+            auto* provider = new RidgeKeyProvider();
+            HRESULT hr = provider->QueryInterface(riid, ppv);
+            provider->Release();
+            return hr;
+        } catch (...) {
+            return E_OUTOFMEMORY; // Never let a C++ exception reach LogonUI.
+        }
     }
 
     IFACEMETHODIMP LockServer(BOOL fLock) override {
@@ -53,7 +52,8 @@ public:
     }
 
 private:
-    ~ClassFactory() { InterlockedDecrement(&g_dllRefCount); }
+    ~ClassFactory() = default;
+    DllRef _dllRef;
     LONG _refCount = 1;
 };
 

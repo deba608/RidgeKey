@@ -1,30 +1,22 @@
 #include "RidgeKeyCredential.h"
-#include "RidgeKeyProvider.h"
+#include "guids.h"
 #include "Logger.h"
 
+#define SECURITY_WIN32
 #include <shlwapi.h>
 #include <ntsecapi.h>
-#include <wincred.h>
-#include <ntstatus.h>
-#include <strsafe.h>
+#include <security.h>
+
+#include <system_error>
 
 namespace ridgekey {
 
 namespace {
 
-// Helper to initialize a UNICODE_STRING pointing inside a contiguous buffer.
-void CopyUnicodeString(BYTE* base, SIZE_T& offset, UNICODE_STRING& outUs, const std::wstring& src) {
-    SIZE_T byteLen = src.size() * sizeof(wchar_t);
-    outUs.Length = static_cast<USHORT>(byteLen);
-    outUs.MaximumLength = static_cast<USHORT>(byteLen);
-    if (byteLen > 0) {
-        memcpy(base + offset, src.data(), byteLen);
-        outUs.Buffer = reinterpret_cast<PWSTR>(base + offset);
-        offset += byteLen;
-    } else {
-        outUs.Buffer = nullptr;
-    }
-}
+constexpr DWORD kVerifyTimeoutMs = 10000;
+constexpr DWORD kHandOverTimeoutMs = 5000;   // how long a verified password may wait for LogonUI
+constexpr DWORD kBusyRetryMs = 2000;         // another tile's scan may still be stopping
+constexpr NTSTATUS kStatusLogonFailure = static_cast<NTSTATUS>(0xC000006DL); // STATUS_LOGON_FAILURE
 
 HRESULT LookupNegotiatePackage(ULONG* outAuthPackage) {
     HANDLE hLsa = nullptr;
@@ -43,28 +35,71 @@ HRESULT LookupNegotiatePackage(ULONG* outAuthPackage) {
 
 } // namespace
 
-RidgeKeyCredential::RidgeKeyCredential(
-    RidgeKeyProvider* provider,
+HRESULT PackLogon(
     CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
-    const std::wstring& userSid,
-    const std::wstring& qualifiedUserName)
-    : _provider(provider), _cpus(cpus), _userSid(userSid), _qualifiedUserName(qualifiedUserName)
+    const std::wstring& domain,
+    const std::wstring& user,
+    const SecretString& password,
+    BYTE** ppBuffer,
+    ULONG* pcbBuffer)
 {
-    InitializeCriticalSection(&_lock);
-    if (_provider) _provider->AddRef();
+    if (!ppBuffer || !pcbBuffer) return E_POINTER;
+    *ppBuffer = nullptr;
+    *pcbBuffer = 0;
+
+    constexpr size_t kMaxChars = 1024; // well under the USHORT byte lengths of UNICODE_STRING
+    if (user.empty() || user.size() > kMaxChars || domain.size() > kMaxChars) return E_INVALIDARG;
+
+    size_t total = sizeof(KERB_INTERACTIVE_UNLOCK_LOGON) +
+                   (domain.size() + user.size() + password.size()) * sizeof(wchar_t);
+    auto* buffer = static_cast<BYTE*>(CoTaskMemAlloc(total));
+    if (!buffer) return E_OUTOFMEMORY;
+    ZeroMemory(buffer, total);
+
+    auto* logon = reinterpret_cast<KERB_INTERACTIVE_UNLOCK_LOGON*>(buffer);
+    logon->Logon.MessageType = cpus == CPUS_UNLOCK_WORKSTATION ? KerbWorkstationUnlockLogon : KerbInteractiveLogon;
+
+    size_t offset = sizeof(KERB_INTERACTIVE_UNLOCK_LOGON);
+    auto append = [&](UNICODE_STRING& target, const wchar_t* text, size_t chars) {
+        size_t bytes = chars * sizeof(wchar_t);
+        memcpy(buffer + offset, text, bytes);
+        target.Length = static_cast<USHORT>(bytes);
+        target.MaximumLength = static_cast<USHORT>(bytes);
+        target.Buffer = reinterpret_cast<PWSTR>(offset);
+        offset += bytes;
+    };
+    append(logon->Logon.LogonDomainName, domain.data(), domain.size());
+    append(logon->Logon.UserName, user.data(), user.size());
+    append(logon->Logon.Password, password.data(), password.size());
+
+    *ppBuffer = buffer;
+    *pcbBuffer = static_cast<ULONG>(total);
+    return S_OK;
+}
+
+RidgeKeyCredential::RidgeKeyCredential(
+    EventHub* hub,
+    CREDENTIAL_PROVIDER_USAGE_SCENARIO cpus,
+    const std::wstring& userSid)
+    : _hub(hub),
+      _cpus(cpus),
+      _userSid(userSid),
+      _cancelEvent(CreateEventW(nullptr, TRUE, FALSE, nullptr)),
+      _consumedEvent(CreateEventW(nullptr, TRUE, FALSE, nullptr))
+{
+    if (!_cancelEvent || !_consumedEvent) {
+        if (_cancelEvent) CloseHandle(_cancelEvent);
+        if (_consumedEvent) CloseHandle(_consumedEvent);
+        throw std::system_error(static_cast<int>(GetLastError()), std::system_category());
+    }
+    _hub->AddRef();
 }
 
 RidgeKeyCredential::~RidgeKeyCredential() {
-    _pending.Wipe();
-    if (_events) {
-        _events->Release();
-        _events = nullptr;
-    }
-    if (_provider) {
-        _provider->Release();
-        _provider = nullptr;
-    }
-    DeleteCriticalSection(&_lock);
+    if (_events) _events->Release();
+    _hub->Release();
+    CloseHandle(_cancelEvent);
+    CloseHandle(_consumedEvent);
 }
 
 IFACEMETHODIMP RidgeKeyCredential::QueryInterface(REFIID riid, void** ppv) {
@@ -91,36 +126,46 @@ IFACEMETHODIMP_(ULONG) RidgeKeyCredential::Release() {
 }
 
 IFACEMETHODIMP RidgeKeyCredential::Advise(ICredentialProviderCredentialEvents* pcpce) {
-    EnterCriticalSection(&_lock);
-    if (_events) _events->Release();
-    _events = pcpce;
-    if (_events) _events->AddRef();
-    LeaveCriticalSection(&_lock);
+    ICredentialProviderCredentialEvents* old = nullptr;
+    {
+        Lock::Guard guard(_lock);
+        old = _events;
+        _events = pcpce;
+        if (_events) _events->AddRef();
+    }
+    if (old) old->Release();
     return S_OK;
 }
 
 IFACEMETHODIMP RidgeKeyCredential::UnAdvise() {
-    EnterCriticalSection(&_lock);
-    if (_events) {
-        _events->Release();
-        _events = nullptr;
-    }
-    LeaveCriticalSection(&_lock);
-    return S_OK;
+    return Advise(nullptr);
+}
+
+bool RidgeKeyCredential::IsReady() {
+    Lock::Guard guard(_lock);
+    return _ready;
+}
+
+void RidgeKeyCredential::Abandon() {
+    Lock::Guard guard(_lock);
+    _verifyWanted = false;
+    _ready = false;
+    _password.Wipe();
+    SetEvent(_cancelEvent);
+    SetEvent(_consumedEvent);
 }
 
 IFACEMETHODIMP RidgeKeyCredential::SetSelected(BOOL* pbAutoLogon) {
-    if (pbAutoLogon) *pbAutoLogon = FALSE;
-    StartVerifyThread();
+    if (!pbAutoLogon) return E_POINTER;
+    *pbAutoLogon = IsReady() ? TRUE : FALSE;
+    if (!*pbAutoLogon) StartVerify();
     return S_OK;
 }
 
 IFACEMETHODIMP RidgeKeyCredential::SetDeselected() {
-    PipeClient::SendCancel();
-    EnterCriticalSection(&_lock);
-    _pending.Wipe();
-    _hasCredential = false;
-    LeaveCriticalSection(&_lock);
+    // LogonUI also deselects the tile while it enumerates again after a match. The password must
+    // survive that; kHandOverTimeoutMs bounds how long.
+    if (!IsReady()) Abandon();
     return S_OK;
 }
 
@@ -150,24 +195,18 @@ IFACEMETHODIMP RidgeKeyCredential::GetStringValue(DWORD dwFieldID, PWSTR* ppsz) 
     if (!ppsz) return E_POINTER;
     *ppsz = nullptr;
 
-    std::wstring value;
     switch (dwFieldID) {
     case FID_LARGE_TEXT:
-        value = L"RidgeKey";
-        break;
-    case FID_STATUS_TEXT:
-        EnterCriticalSection(&_lock);
-        value = _statusText;
-        LeaveCriticalSection(&_lock);
-        break;
+        return SHStrDupW(L"RidgeKey", ppsz);
+    case FID_STATUS_TEXT: {
+        Lock::Guard guard(_lock);
+        return SHStrDupW(_statusText.c_str(), ppsz);
+    }
     case FID_SCAN_LINK:
-        value = L"Scan fingerprint";
-        break;
+        return SHStrDupW(L"Scan fingerprint", ppsz);
     default:
         return E_INVALIDARG;
     }
-
-    return SHStrDupW(value.c_str(), ppsz);
 }
 
 IFACEMETHODIMP RidgeKeyCredential::GetBitmapValue(DWORD dwFieldID, HBITMAP* phbmp) {
@@ -187,7 +226,7 @@ IFACEMETHODIMP RidgeKeyCredential::SetComboBoxSelectedValue(DWORD, DWORD) { retu
 
 IFACEMETHODIMP RidgeKeyCredential::CommandLinkClicked(DWORD dwFieldID) {
     if (dwFieldID != FID_SCAN_LINK) return E_INVALIDARG;
-    StartVerifyThread();
+    StartVerify();
     return S_OK;
 }
 
@@ -200,130 +239,157 @@ IFACEMETHODIMP RidgeKeyCredential::GetUserSid(PWSTR* ppszSid) {
     return SHStrDupW(_userSid.c_str(), ppszSid);
 }
 
-void RidgeKeyCredential::SetStatus(const std::wstring& status) {
+void RidgeKeyCredential::SetStatus(const wchar_t* status) {
     ICredentialProviderCredentialEvents* events = nullptr;
-    EnterCriticalSection(&_lock);
-    _statusText = status;
-    events = _events;
-    if (events) events->AddRef();
-    LeaveCriticalSection(&_lock);
-
+    {
+        Lock::Guard guard(_lock);
+        _statusText = status;
+        events = _events;
+        if (events) events->AddRef();
+    }
     if (events) {
-        events->SetFieldString(this, FID_STATUS_TEXT, status.c_str());
+        events->SetFieldString(this, FID_STATUS_TEXT, status);
         events->Release();
     }
 }
 
-void RidgeKeyCredential::StartVerifyThread() {
-    EnterCriticalSection(&_lock);
-    if (_verifying) {
-        LeaveCriticalSection(&_lock);
-        return;
+void RidgeKeyCredential::StartVerify() {
+    {
+        Lock::Guard guard(_lock);
+        if (_ready) return;
+        if (_workerRunning) {
+            // A cancelled scan is still winding down: have the worker start again after it.
+            if (WaitForSingleObject(_cancelEvent, 0) == WAIT_OBJECT_0) _verifyWanted = true;
+            return;
+        }
+        _verifyWanted = true;
+        _workerRunning = true;
     }
-    _verifying = true;
-    LeaveCriticalSection(&_lock);
 
+    // The thread holds a module reference as well, so its last instructions stay mapped.
+    HMODULE self = nullptr;
+    HANDLE thread = nullptr;
     AddRef();
-    HANDLE thread = CreateThread(nullptr, 0, VerifyThreadProc, this, 0, nullptr);
+    if (GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS, reinterpret_cast<LPCWSTR>(&VerifyThreadProc), &self)) {
+        thread = CreateThread(nullptr, 0, VerifyThreadProc, this, 0, nullptr);
+    }
     if (thread) {
         CloseHandle(thread);
-    } else {
-        EnterCriticalSection(&_lock);
-        _verifying = false;
-        LeaveCriticalSection(&_lock);
-        Release();
-        SetStatus(L"Could not start verification.");
+        return;
     }
+
+    if (self) FreeLibrary(self);
+    {
+        Lock::Guard guard(_lock);
+        _workerRunning = false;
+        _verifyWanted = false;
+    }
+    SetStatus(L"Could not start the scan. Use your password.");
+    Release();
 }
 
 DWORD WINAPI RidgeKeyCredential::VerifyThreadProc(LPVOID param) {
-    auto* self = static_cast<RidgeKeyCredential*>(param);
-    self->RunVerify();
-    self->Release();
+    HMODULE self = nullptr;
+    GetModuleHandleExW(
+        GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS | GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+        reinterpret_cast<LPCWSTR>(&VerifyThreadProc), &self);
+
+    auto* credential = static_cast<RidgeKeyCredential*>(param);
+    credential->VerifyLoop();
+    credential->Release();
+    FreeLibraryAndExitThread(self, 0);
     return 0;
+}
+
+void RidgeKeyCredential::VerifyLoop() {
+    for (;;) {
+        {
+            Lock::Guard guard(_lock);
+            if (!_verifyWanted) {
+                _workerRunning = false;
+                return;
+            }
+            _verifyWanted = false;
+            ResetEvent(_cancelEvent);
+        }
+        try {
+            RunVerify();
+        } catch (...) {
+            LogLine("Credential: verify failed with an exception.");
+        }
+    }
+}
+
+// Publishes a match and waits until LogonUI has taken it, so an unused password never lingers.
+bool RidgeKeyCredential::HandOver(VerifyResponse& response) {
+    {
+        Lock::Guard guard(_lock);
+        // Decided under the lock: a tile deselected during the scan must not sign in.
+        if (WaitForSingleObject(_cancelEvent, 0) == WAIT_OBJECT_0) return true;
+        _domain = response.domain;
+        _user = response.user;
+        _password.TakeFrom(response.password);
+        _ready = true;
+        ResetEvent(_consumedEvent);
+    }
+
+    if (_hub->CredentialsChanged() && WaitForSingleObject(_consumedEvent, kHandOverTimeoutMs) == WAIT_OBJECT_0) return true;
+
+    Lock::Guard guard(_lock);
+    if (!_ready) return true; // taken at the last moment
+    _ready = false;
+    _password.Wipe();
+    return false;
 }
 
 void RidgeKeyCredential::RunVerify() {
     SetStatus(L"Place your finger on the scanner...");
-    LogLine("Credential: starting verify request.");
 
     VerifyResponse response;
-    bool ok = PipeClient::SendVerify(_userSid, 10000, response);
+    PipeStatus status = PipeStatus::Unavailable;
+    ULONGLONG retryUntil = GetTickCount64() + kBusyRetryMs;
+    for (;;) {
+        status = PipeClient::SendVerify(_userSid, kVerifyTimeoutMs, _cancelEvent, response);
+        if (status != PipeStatus::Ok || response.result != "busy" || GetTickCount64() >= retryUntil) break;
+        if (WaitForSingleObject(_cancelEvent, 200) == WAIT_OBJECT_0) return;
+    }
 
-    if (!ok) {
-        LogLine("Credential: verify pipe unreachable.");
+    if (status == PipeStatus::Cancelled) return;
+    if (status == PipeStatus::Untrusted) {
+        SetStatus(L"RidgeKey service could not be verified. Use your password.");
+    } else if (status == PipeStatus::Timeout) {
+        LogLine("Credential: the service did not answer in time.");
+        SetStatus(L"RidgeKey service did not respond. Use your password.");
+    } else if (status != PipeStatus::Ok) {
+        LogLine("Credential: the service is unavailable.");
         SetStatus(L"RidgeKey service unavailable. Use your password.");
-    } else if (response.result == "match" && !response.password.empty()) {
-        LogLine("Credential: fingerprint match received.");
-        EnterCriticalSection(&_lock);
-        _pending.Wipe();
-        _pending.result = response.result;
-        _pending.domain = response.domain;
-        _pending.user = response.user;
-        _pending.password = response.password;
-        _hasCredential = true;
-        LeaveCriticalSection(&_lock);
-        response.Wipe();
-
+    } else if (response.result == "match" && !response.user.empty() && !response.password.empty()) {
+        LogLine("Credential: fingerprint matched.");
         SetStatus(L"Verified. Signing in...");
-        if (_provider) {
-            _provider->NotifyCredentialsChanged();
+        if (!HandOver(response)) {
+            LogLine("Credential: LogonUI did not request the credential.");
+            SetStatus(L"Could not sign in. Click \"Scan fingerprint\" to retry.");
         }
     } else if (response.result == "nomatch") {
-        SetStatus(L"Fingerprint not recognized. Try again.");
-    } else if (response.result == "timeout") {
-        SetStatus(L"Timed out. Click \"Scan fingerprint\" to retry.");
+        SetStatus(L"Fingerprint not recognized. Click \"Scan fingerprint\" to retry.");
+    } else if (response.result == "low_quality") {
+        SetStatus(L"Fingerprint not clear. Click \"Scan fingerprint\" to retry.");
+    } else if (response.result == "timeout" || response.result == "canceled") {
+        SetStatus(L"No finger detected. Click \"Scan fingerprint\" to retry.");
+    } else if (response.result == "busy") {
+        SetStatus(L"Scanner in use. Click \"Scan fingerprint\" to retry.");
     } else if (response.result == "nodevice") {
         SetStatus(L"Scanner not connected. Use your password.");
     } else if (response.result == "locked_out") {
-        SetStatus(L"Too many attempts. Use your password.");
+        int minutes = (response.retryAfterSeconds + 59) / 60;
+        std::wstring text = L"Too many attempts. Use your password";
+        if (minutes > 0) text += L", or try again in " + std::to_wstring(minutes) + L" min";
+        SetStatus((text + L".").c_str());
     } else if (response.result == "needs_setup") {
-        SetStatus(L"Run RidgeKey setup to re-enroll your password.");
+        SetStatus(L"Fingerprint sign-in is not set up for this account. Use your password.");
     } else {
         SetStatus(L"Verification failed. Use your password.");
     }
-
-    EnterCriticalSection(&_lock);
-    _verifying = false;
-    LeaveCriticalSection(&_lock);
-}
-
-HRESULT RidgeKeyCredential::PackCredential(
-    const std::wstring& domain,
-    const std::wstring& user,
-    const std::wstring& password,
-    CREDENTIAL_PROVIDER_CREDENTIAL_SERIALIZATION* pcpcs)
-{
-    if (!pcpcs) return E_POINTER;
-    ZeroMemory(pcpcs, sizeof(*pcpcs));
-
-    ULONG authPackage = 0;
-    HRESULT hr = LookupNegotiatePackage(&authPackage);
-    if (FAILED(hr)) return hr;
-
-    SIZE_T structSize = sizeof(KERB_INTERACTIVE_UNLOCK_LOGON);
-    SIZE_T strBytes = (domain.size() + user.size() + password.size()) * sizeof(wchar_t);
-    SIZE_T totalSize = structSize + strBytes;
-
-    BYTE* buf = static_cast<BYTE*>(CoTaskMemAlloc(totalSize));
-    if (!buf) return E_OUTOFMEMORY;
-    ZeroMemory(buf, totalSize);
-
-    auto* kiul = reinterpret_cast<KERB_INTERACTIVE_UNLOCK_LOGON*>(buf);
-    kiul->Logon.MessageType = (_cpus == CPUS_UNLOCK_WORKSTATION)
-        ? KerbWorkstationUnlockLogon
-        : KerbInteractiveLogon;
-
-    SIZE_T offset = structSize;
-    CopyUnicodeString(buf, offset, kiul->Logon.LogonDomainName, domain);
-    CopyUnicodeString(buf, offset, kiul->Logon.UserName, user);
-    CopyUnicodeString(buf, offset, kiul->Logon.Password, password);
-
-    pcpcs->ulAuthenticationPackage = authPackage;
-    pcpcs->clsidCredentialProvider = CLSID_RidgeKeyProvider;
-    pcpcs->cbSerialization = static_cast<ULONG>(totalSize);
-    pcpcs->rgbSerialization = buf;
-    return S_OK;
 }
 
 IFACEMETHODIMP RidgeKeyCredential::GetSerialization(
@@ -334,59 +400,71 @@ IFACEMETHODIMP RidgeKeyCredential::GetSerialization(
 {
     if (!pcpgsr || !pcpcs) return E_POINTER;
     *pcpgsr = CPGSR_NO_CREDENTIAL_NOT_FINISHED;
+    ZeroMemory(pcpcs, sizeof(*pcpcs));
     if (ppszOptionalStatusText) *ppszOptionalStatusText = nullptr;
     if (pcpsiOptionalStatusIcon) *pcpsiOptionalStatusIcon = CPSI_NONE;
 
-    std::wstring domain, user, password;
-    bool ready = false;
-    EnterCriticalSection(&_lock);
-    if (_hasCredential) {
-        domain = _pending.domain;
-        user = _pending.user;
-        password = _pending.password;
-        _pending.Wipe();
-        _hasCredential = false;
-        ready = true;
-    }
-    LeaveCriticalSection(&_lock);
-
-    if (!ready) {
-        return S_OK;
+    BYTE* buffer = nullptr;
+    ULONG size = 0;
+    HRESULT hr;
+    {
+        Lock::Guard guard(_lock);
+        if (!_ready) return S_OK;
+        hr = PackLogon(_cpus, _domain, _user, _password, &buffer, &size);
+        _password.Wipe();
+        _ready = false;
+        _submitted = SUCCEEDED(hr);
+        SetEvent(_consumedEvent);
     }
 
-    HRESULT hr = PackCredential(domain, user, password, pcpcs);
-    if (!password.empty()) {
-        SecureZeroMemory(&password[0], password.size() * sizeof(wchar_t));
-    }
-
-    if (SUCCEEDED(hr)) {
-        *pcpgsr = CPGSR_RETURN_CREDENTIAL_FINISHED;
-        LogLine("Credential: serialized for LogonUI.");
-    } else {
-        *pcpgsr = CPGSR_NO_CREDENTIAL_FINISHED;
+    ULONG package = 0;
+    if (SUCCEEDED(hr)) hr = LookupNegotiatePackage(&package);
+    if (FAILED(hr)) {
+        if (buffer) {
+            SecureZeroMemory(buffer, size);
+            CoTaskMemFree(buffer);
+        }
         LogLine("Credential: serialization failed.");
+        return hr;
     }
-    return hr;
+
+    pcpcs->ulAuthenticationPackage = package;
+    pcpcs->clsidCredentialProvider = CLSID_RidgeKeyProvider;
+    pcpcs->cbSerialization = size;
+    pcpcs->rgbSerialization = buffer;
+    *pcpgsr = CPGSR_RETURN_CREDENTIAL_FINISHED;
+    LogLine("Credential: serialized for LogonUI.");
+    return S_OK;
 }
 
 IFACEMETHODIMP RidgeKeyCredential::ReportResult(
     NTSTATUS ntsStatus,
     NTSTATUS,
     PWSTR* ppszOptionalStatusText,
-    CREDENTIAL_PROVIDER_STATUS_ICON* pcpsiOptionalStatusIcon)
+    CREDENTIAL_PROVIDER_STATUS_ICON* pcpsiOptionalStatusIcon) try
 {
     if (ppszOptionalStatusText) *ppszOptionalStatusText = nullptr;
     if (pcpsiOptionalStatusIcon) *pcpsiOptionalStatusIcon = CPSI_NONE;
 
-    if (ntsStatus == STATUS_LOGON_FAILURE) {
-        LogLine("Credential: STATUS_LOGON_FAILURE received; sending invalidate.");
-        PipeClient::SendInvalidate();
-        SetStatus(L"Password changed. Run RidgeKey setup.");
-        if (ppszOptionalStatusText) {
-            SHStrDupW(L"Password changed. Use your Windows password and re-run RidgeKey setup.", ppszOptionalStatusText);
-        }
-        if (pcpsiOptionalStatusIcon) *pcpsiOptionalStatusIcon = CPSI_ERROR;
+    bool submitted;
+    {
+        Lock::Guard guard(_lock);
+        submitted = _submitted;
+        _submitted = false;
     }
+    if (!submitted || ntsStatus != kStatusLogonFailure) return S_OK;
+
+    // Done here rather than on a thread, so the next scan cannot release the same wrong password.
+    // The call has a short deadline.
+    LogLine("Credential: Windows rejected the password; marking it stale.");
+    if (PipeClient::SendInvalidate() != PipeStatus::Ok) LogLine("Credential: invalidate failed.");
+    SetStatus(L"Windows did not accept the stored password. Use your password.");
+    if (ppszOptionalStatusText) {
+        SHStrDupW(L"Windows did not accept the stored password. Sign in with your password, then run RidgeKey setup again.", ppszOptionalStatusText);
+    }
+    if (pcpsiOptionalStatusIcon) *pcpsiOptionalStatusIcon = CPSI_ERROR;
+    return S_OK;
+} catch (...) {
     return S_OK;
 }
 

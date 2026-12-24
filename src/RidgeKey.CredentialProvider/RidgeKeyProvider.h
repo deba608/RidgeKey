@@ -2,10 +2,16 @@
 
 #include <windows.h>
 #include <credentialprovider.h>
+#include <string>
+#include <vector>
+#include "DllRef.h"
+#include "EventHub.h"
 #include "RidgeKeyCredential.h"
 
 namespace ridgekey {
 
+// One tile per user that LogonUI lists. The service releases the password only for the user that
+// ran setup; the other tiles say that setup is needed.
 class RidgeKeyProvider final : public ICredentialProvider, public ICredentialProviderSetUserArray {
 public:
     RidgeKeyProvider();
@@ -28,19 +34,19 @@ public:
     // ICredentialProviderSetUserArray
     IFACEMETHODIMP SetUserArray(ICredentialProviderUserArray* users) override;
 
-    void NotifyCredentialsChanged();
-
 private:
     ~RidgeKeyProvider();
-    void ClearCredential();
+    void ClearCredentials();
+    void RebuildCredentials();
 
+    DllRef _dllRef;
     LONG _refCount = 1;
-    CRITICAL_SECTION _lock{};
+    Lock _lock;
     CREDENTIAL_PROVIDER_USAGE_SCENARIO _cpus = CPUS_INVALID;
-    ICredentialProviderEvents* _events = nullptr;
-    UINT_PTR _adviseContext = 0;
-    ICredentialProviderUserArray* _userArray = nullptr;
-    RidgeKeyCredential* _credential = nullptr;
+    EventHub* _hub;
+    std::vector<std::wstring> _userSids;
+    bool _rebuild = true;
+    std::vector<RidgeKeyCredential*> _credentials;
 };
 
 } // namespace ridgekey

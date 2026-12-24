@@ -177,6 +177,26 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
 - **Consequences:** Resolves Q6. Compilation requires installing MSVC x64 build tools and the
   Windows 11 SDK.
 
+## ADR-013: Credential provider sign-in flow and pipe client rules (M7)
+
+- **Status:** Accepted (M7, 2026-12-24)
+- **Context:** The provider runs inside `LogonUI.exe`. A hang or crash there affects the lock screen,
+  and the pipe response carries the Windows password.
+- **Decision:**
+  - A match raises `CredentialsChanged`. The verified tile is then the default with auto-logon, so
+    no button press is needed. The password is used once and dropped after 5 s if LogonUI does not
+    ask for it.
+  - LogonUI threads never wait for a scan. Pipe I/O is overlapped with one total deadline: 15 s for
+    `verify` on a worker thread, 1.5 s for `cancel` and `invalidate`. Deselecting the tile only
+    signals the worker. `invalidate` is the one call made on a LogonUI thread, so that the next scan
+    cannot release the rejected password.
+  - Before sending anything, the client checks that the pipe server process is the running
+    `RidgeKeyService`. It opens the pipe with `SECURITY_IDENTIFICATION` (ADR-008).
+  - Every COM object and worker thread keeps the DLL loaded.
+  - `cp.log` is written only if the installer or service has already created the logs folder.
+- **Consequences:** The provider does not work with the console host (ADR-010) or with a mock that is
+  not registered as `RidgeKeyService`. The VM mock (TC-2.1) must be installed under that name.
+
 ## Open Questions
 
 | # | Question | Decide by |

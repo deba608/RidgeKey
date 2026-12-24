@@ -65,10 +65,12 @@ M8 status (2026-12-24): `scripts/install.ps1`, `scripts/uninstall.ps1`, and
 [RECOVERY.md](RECOVERY.md) drafted and dry-run verified with `-WhatIf`. Not executed on the
 laptop yet; Credential Provider registration activates once M7 provides the compiled DLL.
 
-M7 status (2026-12-24): C++ COM scaffold created in `src/RidgeKey.CredentialProvider/` with
-CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}` (ADR-012), matching ADR-008 pipe framing.
-**Not compiled yet** — this laptop is missing MSVC x64 `cl.exe` and the Windows 10/11 SDK
-headers (`credentialprovider.h`).
+M7 status (2026-12-24): the provider in `src/RidgeKey.CredentialProvider/` (ADR-012, ADR-013)
+compiles with MinGW g++ and passes 11 native tests against a fake LogonUI and a fake service
+(`scripts/test-provider.ps1`). **Not yet built with MSVC** (this laptop is missing `cl.exe` and the
+Windows SDK) and **not yet loaded by the real LogonUI**. Open: MSVC build, VM test (TC-2.1 to
+TC-2.3), tile image, and `RidgeKey.Setup.exe` (PHASE2-DESIGN.md §5), without which no password can
+be stored.
 
 ## 5. Work Breakdown
 

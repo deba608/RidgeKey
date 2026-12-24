@@ -9,6 +9,6 @@ static const CLSID CLSID_RidgeKeyProvider =
 
 static constexpr wchar_t kRidgeKeyClsidString[] = L"{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}";
 static constexpr wchar_t kRidgeKeyProviderName[] = L"RidgeKey";
+static constexpr wchar_t kRidgeKeyServiceName[] = L"RidgeKeyService";
 static constexpr wchar_t kRidgeKeyVerifyPipe[] = L"\\\\.\\pipe\\RidgeKey.Verify";
-static constexpr wchar_t kRidgeKeyLogDir[] = L"C:\\ProgramData\\RidgeKey\\logs";
 static constexpr wchar_t kRidgeKeyLogFile[] = L"C:\\ProgramData\\RidgeKey\\logs\\cp.log";

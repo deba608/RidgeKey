@@ -45,28 +45,32 @@ HRESULT CopyFieldDescriptor(
 
 } // namespace
 
-RidgeKeyProvider::RidgeKeyProvider() {
-    InitializeCriticalSection(&_lock);
+RidgeKeyProvider::RidgeKeyProvider() : _hub(new EventHub()) {
 }
 
 RidgeKeyProvider::~RidgeKeyProvider() {
-    ClearCredential();
-    if (_userArray) {
-        _userArray->Release();
-        _userArray = nullptr;
-    }
-    if (_events) {
-        _events->Release();
-        _events = nullptr;
-    }
-    DeleteCriticalSection(&_lock);
+    ClearCredentials();
+    _hub->Release();
 }
 
-void RidgeKeyProvider::ClearCredential() {
-    if (_credential) {
-        _credential->Release();
-        _credential = nullptr;
+void RidgeKeyProvider::ClearCredentials() {
+    for (RidgeKeyCredential* credential : _credentials) {
+        credential->Abandon();
+        credential->Release();
     }
+    _credentials.clear();
+}
+
+void RidgeKeyProvider::RebuildCredentials() {
+    ClearCredentials();
+    // With no user list (for example "Other user" only) one tile without a SID is offered.
+    std::vector<std::wstring> sids = _userSids;
+    if (sids.empty()) sids.emplace_back();
+    _credentials.reserve(sids.size());
+    for (const std::wstring& sid : sids) {
+        _credentials.push_back(new RidgeKeyCredential(_hub, _cpus, sid));
+    }
+    _rebuild = false;
 }
 
 IFACEMETHODIMP RidgeKeyProvider::QueryInterface(REFIID riid, void** ppv) {
@@ -99,9 +103,13 @@ IFACEMETHODIMP RidgeKeyProvider::SetUsageScenario(CREDENTIAL_PROVIDER_USAGE_SCEN
     switch (cpus) {
     case CPUS_LOGON:
     case CPUS_UNLOCK_WORKSTATION:
+    {
+        Lock::Guard guard(_lock);
+        if (_cpus != cpus) _rebuild = true;
         _cpus = cpus;
         LogLine("Provider: SetUsageScenario accepted.");
         return S_OK;
+    }
     case CPUS_CHANGE_PASSWORD:
     case CPUS_CREDUI:
     default:
@@ -114,23 +122,15 @@ IFACEMETHODIMP RidgeKeyProvider::SetSerialization(const CREDENTIAL_PROVIDER_CRED
 }
 
 IFACEMETHODIMP RidgeKeyProvider::Advise(ICredentialProviderEvents* pcpe, UINT_PTR upAdviseContext) {
-    EnterCriticalSection(&_lock);
-    if (_events) _events->Release();
-    _events = pcpe;
-    if (_events) _events->AddRef();
-    _adviseContext = upAdviseContext;
-    LeaveCriticalSection(&_lock);
+    _hub->Set(pcpe, upAdviseContext);
     return S_OK;
 }
 
 IFACEMETHODIMP RidgeKeyProvider::UnAdvise() {
-    EnterCriticalSection(&_lock);
-    if (_events) {
-        _events->Release();
-        _events = nullptr;
-    }
-    _adviseContext = 0;
-    LeaveCriticalSection(&_lock);
+    _hub->Set(nullptr, 0);
+    // LogonUI is done with this provider: stop scans and drop any password still held.
+    Lock::Guard guard(_lock);
+    for (RidgeKeyCredential* credential : _credentials) credential->Abandon();
     return S_OK;
 }
 
@@ -148,81 +148,68 @@ IFACEMETHODIMP RidgeKeyProvider::GetFieldDescriptorAt(
     return CopyFieldDescriptor(kFieldDescriptors[dwIndex], ppcpfd);
 }
 
-IFACEMETHODIMP RidgeKeyProvider::SetUserArray(ICredentialProviderUserArray* users) {
-    EnterCriticalSection(&_lock);
-    if (_userArray) _userArray->Release();
-    _userArray = users;
-    if (_userArray) _userArray->AddRef();
-    LeaveCriticalSection(&_lock);
+IFACEMETHODIMP RidgeKeyProvider::SetUserArray(ICredentialProviderUserArray* users) try {
+    std::vector<std::wstring> sids;
+    DWORD count = 0;
+    if (users && SUCCEEDED(users->GetCount(&count))) {
+        for (DWORD i = 0; i < count; i++) {
+            ICredentialProviderUser* user = nullptr;
+            if (FAILED(users->GetAt(i, &user)) || !user) continue;
+            PWSTR sid = nullptr;
+            if (SUCCEEDED(user->GetSid(&sid)) && sid) {
+                sids.emplace_back(sid);
+                CoTaskMemFree(sid);
+            }
+            user->Release();
+        }
+    }
+
+    // LogonUI repeats this call when it enumerates again after a match. Keep the same credentials
+    // then, because one of them holds the password that is about to be submitted.
+    Lock::Guard guard(_lock);
+    if (sids != _userSids) {
+        _userSids.swap(sids);
+        _rebuild = true;
+    }
     return S_OK;
+} catch (...) {
+    return E_OUTOFMEMORY;
 }
 
 IFACEMETHODIMP RidgeKeyProvider::GetCredentialCount(
     DWORD* pdwCount,
     DWORD* pdwDefault,
-    BOOL* pbAutoLogonWithDefault)
+    BOOL* pbAutoLogonWithDefault) try
 {
     if (!pdwCount || !pdwDefault || !pbAutoLogonWithDefault) return E_POINTER;
+    *pdwCount = 0;
     *pdwDefault = CREDENTIAL_PROVIDER_NO_DEFAULT;
     *pbAutoLogonWithDefault = FALSE;
 
-    EnterCriticalSection(&_lock);
-    if (!_credential) {
-        std::wstring sid, qualifiedName;
-        if (_userArray) {
-            DWORD count = 0;
-            if (SUCCEEDED(_userArray->GetCount(&count)) && count > 0) {
-                ICredentialProviderUser* user = nullptr;
-                if (SUCCEEDED(_userArray->GetAt(0, &user)) && user) {
-                    PWSTR pSid = nullptr;
-                    if (SUCCEEDED(user->GetSid(&pSid)) && pSid) {
-                        sid = pSid;
-                        CoTaskMemFree(pSid);
-                    }
-                    PWSTR pName = nullptr;
-                    if (SUCCEEDED(user->GetStringValue(PKEY_Identity_QualifiedUserName, &pName)) && pName) {
-                        qualifiedName = pName;
-                        CoTaskMemFree(pName);
-                    }
-                    user->Release();
-                }
-            }
+    Lock::Guard guard(_lock);
+    if (_rebuild) RebuildCredentials();
+    for (size_t i = 0; i < _credentials.size(); i++) {
+        // A verified credential is the default and is submitted at once: LogonUI then calls
+        // GetSerialization without the user having to press anything.
+        if (_credentials[i]->IsReady()) {
+            *pdwDefault = static_cast<DWORD>(i);
+            *pbAutoLogonWithDefault = TRUE;
+            break;
         }
-        _credential = new RidgeKeyCredential(this, _cpus, sid, qualifiedName);
     }
-    *pdwCount = 1;
-    LeaveCriticalSection(&_lock);
+    *pdwCount = static_cast<DWORD>(_credentials.size());
     return S_OK;
+} catch (...) {
+    return E_OUTOFMEMORY;
 }
 
 IFACEMETHODIMP RidgeKeyProvider::GetCredentialAt(DWORD dwIndex, ICredentialProviderCredential** ppcpc) {
     if (!ppcpc) return E_POINTER;
     *ppcpc = nullptr;
-    if (dwIndex != 0) return E_INVALIDARG;
 
-    EnterCriticalSection(&_lock);
-    if (!_credential) {
-        LeaveCriticalSection(&_lock);
-        return E_UNEXPECTED;
-    }
-    HRESULT hr = _credential->QueryInterface(IID_ICredentialProviderCredential, reinterpret_cast<void**>(ppcpc));
-    LeaveCriticalSection(&_lock);
-    return hr;
-}
-
-void RidgeKeyProvider::NotifyCredentialsChanged() {
-    ICredentialProviderEvents* events = nullptr;
-    UINT_PTR ctx = 0;
-    EnterCriticalSection(&_lock);
-    events = _events;
-    if (events) events->AddRef();
-    ctx = _adviseContext;
-    LeaveCriticalSection(&_lock);
-
-    if (events) {
-        events->CredentialsChanged(ctx);
-        events->Release();
-    }
+    Lock::Guard guard(_lock);
+    if (dwIndex >= _credentials.size()) return E_INVALIDARG;
+    return _credentials[dwIndex]->QueryInterface(IID_ICredentialProviderCredential, reinterpret_cast<void**>(ppcpc));
 }
 
 } // namespace ridgekey
