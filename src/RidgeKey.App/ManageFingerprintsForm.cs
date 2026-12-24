@@ -177,7 +177,7 @@ namespace RidgeKey.App
                     g.FillEllipse(b, r);
                 }
 
-                UiTheme.DrawFingerprint(g, RectangleF.Inflate(r, -Width * 0.24f, -Height * 0.24f), UiTheme.Accent, Math.Max(1.2f, Width * 0.045f));
+                FingerprintMark.Draw(g, RectangleF.Inflate(r, -Width * 0.2f, -Height * 0.2f), UiTheme.Accent);
             }
         }
 

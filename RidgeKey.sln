@@ -21,6 +21,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RidgeKey.Service", "src\Rid
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RidgeKey.Service.Tests", "tests\RidgeKey.Service.Tests\RidgeKey.Service.Tests.csproj", "{F5B8B0D0-57B7-497A-909B-07CA6FA1C482}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RidgeKey.Setup", "src\RidgeKey.Setup\RidgeKey.Setup.csproj", "{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -103,6 +105,18 @@ Global
 		{F5B8B0D0-57B7-497A-909B-07CA6FA1C482}.Release|x64.Build.0 = Release|Any CPU
 		{F5B8B0D0-57B7-497A-909B-07CA6FA1C482}.Release|x86.ActiveCfg = Release|Any CPU
 		{F5B8B0D0-57B7-497A-909B-07CA6FA1C482}.Release|x86.Build.0 = Release|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Debug|x64.Build.0 = Debug|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Debug|x86.Build.0 = Debug|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Release|Any CPU.Build.0 = Release|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Release|x64.ActiveCfg = Release|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Release|x64.Build.0 = Release|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Release|x86.ActiveCfg = Release|Any CPU
+		{73F8DF0C-01AC-45B1-8041-6E8696A24F1E}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

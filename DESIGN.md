@@ -123,7 +123,8 @@ screen: a colour-wash wallpaper, a large clock, and a glass sensor disc with the
 This direction replaced "Station Enamel" (graphite, enamel sign bands, signal-aspect colours).
 That look is retired; do not mix its bands, lamps or sign plates back in.
 
-The brand mark is binding: a cyan fingerprint on a navy rounded square. It appears as the app
+The brand mark is binding: a cyan fingerprint (a natural loop print with broken ridges) on a navy
+rounded square. It appears as the app
 icon and in the Settings header. Inside the UI the fingerprint takes the current tone colour.
 
 ## Colors

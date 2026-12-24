@@ -1,13 +1,26 @@
+<#
+.SYNOPSIS
+    Writes ridgekey.ico, the documentation logo and the web preview favicon.
+
+.DESCRIPTION
+    The fingerprint comes from src/RidgeKey.App/Ui/FingerprintMark.cs, so the icon always matches
+    the app. The tile colours match UiTheme.DrawAppIcon.
+#>
 param(
     [string]$OutDir = (Join-Path $PSScriptRoot '..\src\RidgeKey.App\Assets'),
-    [string]$PreviewPath = ''
+    [string]$LogoPath = (Join-Path $PSScriptRoot '..\assets\ridgekey-logo.png'),
+    [string]$FaviconPath = (Join-Path $PSScriptRoot '..\web-preview\public\favicon.png')
 )
 
 Add-Type -AssemblyName System.Drawing
 
-function New-RectF([single]$x, [single]$y, [single]$w, [single]$h) {
-    return [System.Drawing.RectangleF]::new($x, $y, $w, $h)
+$markSource = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot '..\src\RidgeKey.App\Ui\FingerprintMark.cs')
+$references = if ($PSVersionTable.PSEdition -eq 'Core') {
+    'System.Drawing.Common', 'System.Drawing.Primitives', 'System.Collections', 'System.Runtime'
+} else {
+    'System.Drawing'
 }
+Add-Type -TypeDefinition $markSource -ReferencedAssemblies $references
 
 function New-RoundedPath([single]$x, [single]$y, [single]$w, [single]$h, [single]$r) {
     $p = [System.Drawing.Drawing2D.GraphicsPath]::new()
@@ -26,64 +39,24 @@ function New-IconBitmap([int]$size) {
     $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
     $g.PixelOffsetMode = [System.Drawing.Drawing2D.PixelOffsetMode]::HighQuality
     $g.Clear([System.Drawing.Color]::Transparent)
-    $sf = [single]$size
 
-    # Card background
-    $inset = [single]($sf * 0.035)
-    $path = New-RoundedPath $inset $inset ($sf - 2 * $inset) ($sf - 2 * $inset) ([single]($sf * 0.22))
-    $full = New-RectF 0 0 $sf $sf
+    $path = New-RoundedPath 0 0 $size $size ($size * 0.225)
     $bg = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
-        $full,
-        [System.Drawing.Color]::FromArgb(255, 17, 30, 56),
-        [System.Drawing.Color]::FromArgb(255, 5, 9, 18),
+        [System.Drawing.RectangleF]::new(0, 0, $size, $size),
+        [System.Drawing.Color]::FromArgb(22, 48, 90),
+        [System.Drawing.Color]::FromArgb(11, 27, 51),
         [single]90.0)
     $g.FillPath($bg, $path)
+
+    $share = if ($size -lt 40) { 0.125 } else { 0.17 }
+    $inset = [single]($size * $share)
+    $side = [single]($size - 2 * $inset)
+    [RidgeKey.App.FingerprintMark]::Draw(
+        $g,
+        [System.Drawing.RectangleF]::new($inset, $inset, $side, $side),
+        [System.Drawing.Color]::FromArgb(34, 211, 238))
+
     $bg.Dispose()
-
-    # Subtle border
-    $borderWidth = [single][Math]::Max(1.0, $sf * 0.028)
-    $borderPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(210, 38, 70, 112), $borderWidth)
-    $g.DrawPath($borderPen, $path)
-    $borderPen.Dispose()
-
-    # Soft glow behind the print
-    $cx = [single]($sf * 0.5)
-    $cy = [single]($sf * 0.505)
-    $glowR = [single]($sf * 0.37)
-    $glowRect = New-RectF ($cx - $glowR) ($cy - $glowR) (2 * $glowR) (2 * $glowR)
-    $glowBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(26, 34, 211, 238))
-    $g.FillEllipse($glowBrush, $glowRect)
-    $glowBrush.Dispose()
-
-    # Fingerprint arcs
-    if ($sf -le 20) { $arcCount = 3 } elseif ($sf -le 40) { $arcCount = 4 } else { $arcCount = 5 }
-    $penWidth = [single][Math]::Max(1.15, $sf * 0.038)
-    for ($i = 0; $i -lt $arcCount; $i++) {
-        $rx = [single]($sf * (0.295 - $i * 0.053))
-        $ry = [single]($sf * (0.345 - $i * 0.061))
-        $ay = [single]($cy + $i * $sf * 0.012)
-        $arcRect = New-RectF ($cx - $rx) ($ay - $ry) (2 * $rx) (2 * $ry)
-        $col = [System.Drawing.Color]::FromArgb(255, 103, 232, 249)
-        if ($i -eq $arcCount - 1) { $col = [System.Drawing.Color]::FromArgb(255, 34, 211, 238) }
-        $pen = [System.Drawing.Pen]::new($col, $penWidth)
-        $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-        $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-        $g.DrawArc($pen, $arcRect, [single]148.0, [single]244.0)
-        $pen.Dispose()
-    }
-
-    # Core ridge
-    $coreRx = [single]($sf * 0.045)
-    $coreRy = [single]($sf * 0.030)
-    $coreCy = [single]($sf * 0.625)
-    $coreRect = New-RectF ($cx - $coreRx) ($coreCy - $coreRy) (2 * $coreRx) (2 * $coreRy)
-    $coreWidth = [single][Math]::Max(1.0, $sf * 0.034)
-    $corePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255, 34, 211, 238), $coreWidth)
-    $corePen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $corePen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
-    $g.DrawArc($corePen, $coreRect, [single]200.0, [single]140.0)
-    $corePen.Dispose()
-
     $path.Dispose()
     $g.Dispose()
     return $bmp
@@ -126,9 +99,11 @@ foreach ($p in $pngs) { $bw.Write($p) }
 $bw.Flush(); $bw.Dispose(); $fs.Dispose()
 Write-Host "Wrote $outIco ($((Get-Item $outIco).Length) bytes)"
 
-if ($PreviewPath) {
-    $big = New-IconBitmap 512
-    $big.Save($PreviewPath, [System.Drawing.Imaging.ImageFormat]::Png)
-    $big.Dispose()
-    Write-Host "Wrote preview $PreviewPath"
+foreach ($png in @(@($LogoPath, 256), @($FaviconPath, 96))) {
+    if ($png[0]) {
+        $bmp = New-IconBitmap $png[1]
+        $bmp.Save([System.IO.Path]::GetFullPath($png[0]), [System.Drawing.Imaging.ImageFormat]::Png)
+        $bmp.Dispose()
+        Write-Host "Wrote $($png[0])"
+    }
 }

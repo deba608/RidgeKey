@@ -193,7 +193,8 @@ Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](d
 - [x] Phase 2 M7: C++ x64 Credential Provider written (`src/RidgeKey.CredentialProvider/`, CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}`, ADR-012, ADR-013); 11 native tests pass with a fake LogonUI and service
 - [ ] Phase 2 M7: MSVC build (requires MSVC x64 + Windows 11 SDK), tile image, and VM test with the real LogonUI
 - [x] Phase 2 M8: `scripts/install.ps1`, `scripts/uninstall.ps1`, and [docs/RECOVERY.md](docs/RECOVERY.md) drafted & `-WhatIf` verified (not installed)
-- [ ] Phase 2 M8: `RidgeKey.Setup.exe` (password check and storage, not written yet), real install/uninstall, and Safe Mode recovery test
+- [x] Phase 2 M8: `RidgeKey.Setup.exe` (fingerprint, password check and storage; ADR-014), tested with a fake scanner
+- [ ] Phase 2 M8: real install/uninstall, setup with a real password, and Safe Mode recovery test
 - [ ] Phase 2 M9: end-to-end lock-screen test and `v1.0.0` release
 
 ## 11. Git Conventions
