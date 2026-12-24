@@ -1,11 +1,17 @@
 using System;
+using System.Globalization;
 using System.IO;
 
-namespace RidgeKey
+namespace RidgeKey.Core
 {
-    internal static class Log
+    /// <summary>
+    /// Append-only local log. One file per day, seven days of history.
+    /// Never pass templates, images, raw sensor data, or passwords to this class.
+    /// </summary>
+    public static class Log
     {
         private static readonly object Sync = new object();
+        private static DateTime _lastCleanupDate = DateTime.MinValue;
 
         public static void Info(string message)
         {
@@ -34,27 +40,54 @@ namespace RidgeKey
             try
             {
                 AppPaths.EnsureCreated();
+                DateTime now = DateTime.Now;
                 lock (Sync)
                 {
-                    var fi = new FileInfo(AppPaths.LogFile);
-                    if (fi.Exists && fi.Length > 1024 * 1024)
+                    if (_lastCleanupDate != now.Date)
                     {
-                        string old = AppPaths.LogFile + ".old";
-                        if (File.Exists(old))
-                        {
-                            File.Delete(old);
-                        }
-
-                        File.Move(AppPaths.LogFile, old);
+                        _lastCleanupDate = now.Date;
+                        CleanupOldLogs(now);
                     }
 
-                    File.AppendAllText(AppPaths.LogFile,
-                        string.Format("{0:yyyy-MM-dd HH:mm:ss.fff} [{1}] {2}{3}", DateTime.Now, level, message, Environment.NewLine));
+                    string line = string.Format(
+                        CultureInfo.InvariantCulture,
+                        "{0:yyyy-MM-dd HH:mm:ss.fff} [{1}] {2}{3}",
+                        now,
+                        level,
+                        message,
+                        Environment.NewLine);
+                    File.AppendAllText(AppPaths.LogFileFor(now), line);
                 }
             }
             catch
             {
                 // Logging must never crash the app.
+            }
+        }
+
+        private static void CleanupOldLogs(DateTime now)
+        {
+            try
+            {
+                DateTime cutoff = now.AddDays(-7);
+                foreach (string file in Directory.GetFiles(AppPaths.LogDir, "ridgekey-*.log"))
+                {
+                    try
+                    {
+                        if (File.GetLastWriteTime(file) < cutoff)
+                        {
+                            File.Delete(file);
+                        }
+                    }
+                    catch
+                    {
+                        // Best effort cleanup only.
+                    }
+                }
+            }
+            catch
+            {
+                // Best effort cleanup only.
             }
         }
     }

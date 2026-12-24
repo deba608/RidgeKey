@@ -1,9 +1,10 @@
 using System;
+using System.Globalization;
 using System.IO;
 
-namespace RidgeKey
+namespace RidgeKey.Core
 {
-    internal static class AppPaths
+    public static class AppPaths
     {
         public static string DataDir
         {
@@ -15,7 +16,7 @@ namespace RidgeKey
 
         public static string TemplateFile
         {
-            get { return Path.Combine(DataDir, "templates.dat"); }
+            get { return Path.Combine(DataDir, "templates.bin"); }
         }
 
         public static string SettingsFile
@@ -28,9 +29,9 @@ namespace RidgeKey
             get { return Path.Combine(DataDir, "logs"); }
         }
 
-        public static string LogFile
+        public static string LogFileFor(DateTime localTime)
         {
-            get { return Path.Combine(LogDir, "ridgekey.log"); }
+            return Path.Combine(LogDir, string.Format(CultureInfo.InvariantCulture, "ridgekey-{0:yyyyMMdd}.log", localTime));
         }
 
         public static void EnsureCreated()

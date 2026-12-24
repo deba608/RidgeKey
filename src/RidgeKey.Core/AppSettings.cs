@@ -1,31 +1,63 @@
 using System;
+using System.Globalization;
 using System.IO;
 
-namespace RidgeKey
+namespace RidgeKey.Core
 {
-    internal sealed class AppSettings
+    public sealed class AppSettings
     {
-        /// <summary>MatchISO score (0-10000 scale) required to unlock.</summary>
-        public int MatchThreshold = 1400;
+        public const int DefaultMatchThreshold = 1400;
+        public const int DefaultMinQuality = 60;
+        public const int DefaultCaptureTimeoutSeconds = 8;
+        public const int DefaultMaxFailedAttempts = 5;
 
-        public bool AutoStart = true;
+        /// <summary>MatchISO score (0-10000 scale) required to unlock. Higher is stricter.</summary>
+        public int MatchThreshold { get; set; }
 
-        public bool HotKeyEnabled = true;
+        /// <summary>Minimum vendor quality value (0-100) accepted from a capture.</summary>
+        public int MinQuality { get; set; }
 
-        public static AppSettings Load()
+        public int CaptureTimeoutSeconds { get; set; }
+
+        public int MaxFailedAttempts { get; set; }
+
+        public bool AutoStart { get; set; }
+
+        public bool HotKeyEnabled { get; set; }
+
+        public bool LockOnResume { get; set; }
+
+        public AppSettings()
+        {
+            ResetDefaults();
+        }
+
+        public void ResetDefaults()
+        {
+            MatchThreshold = DefaultMatchThreshold;
+            MinQuality = DefaultMinQuality;
+            CaptureTimeoutSeconds = DefaultCaptureTimeoutSeconds;
+            MaxFailedAttempts = DefaultMaxFailedAttempts;
+            AutoStart = false;
+            HotKeyEnabled = true;
+            LockOnResume = false;
+        }
+
+        public static AppSettings Load(string path = null)
         {
             var settings = new AppSettings();
+            string file = path ?? AppPaths.SettingsFile;
             try
             {
-                if (!File.Exists(AppPaths.SettingsFile))
+                if (!File.Exists(file))
                 {
                     return settings;
                 }
 
-                foreach (string raw in File.ReadAllLines(AppPaths.SettingsFile))
+                foreach (string raw in File.ReadAllLines(file))
                 {
                     string line = raw.Trim();
-                    if (line.Length == 0 || line.StartsWith("#"))
+                    if (line.Length == 0 || line.StartsWith("#", StringComparison.Ordinal))
                     {
                         continue;
                     }
@@ -44,9 +76,30 @@ namespace RidgeKey
                     switch (key)
                     {
                         case "match_threshold":
-                            if (int.TryParse(value, out intValue) && intValue > 0 && intValue <= 10000)
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue))
                             {
-                                settings.MatchThreshold = intValue;
+                                settings.MatchThreshold = Math.Max(1, Math.Min(10000, intValue));
+                            }
+
+                            break;
+                        case "min_quality":
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue))
+                            {
+                                settings.MinQuality = Math.Max(0, Math.Min(100, intValue));
+                            }
+
+                            break;
+                        case "capture_timeout_seconds":
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue))
+                            {
+                                settings.CaptureTimeoutSeconds = Math.Max(2, Math.Min(30, intValue));
+                            }
+
+                            break;
+                        case "max_failed_attempts":
+                            if (int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out intValue))
+                            {
+                                settings.MaxFailedAttempts = Math.Max(1, Math.Min(20, intValue));
                             }
 
                             break;
@@ -55,6 +108,9 @@ namespace RidgeKey
                             break;
                         case "hotkey_enabled":
                             settings.HotKeyEnabled = boolValue;
+                            break;
+                        case "lock_on_resume":
+                            settings.LockOnResume = boolValue;
                             break;
                     }
                 }
@@ -67,18 +123,28 @@ namespace RidgeKey
             return settings;
         }
 
-        public void Save()
+        public void Save(string path = null)
         {
+            string file = path ?? AppPaths.SettingsFile;
             try
             {
-                AppPaths.EnsureCreated();
-                File.WriteAllLines(AppPaths.SettingsFile, new[]
+                string dir = Path.GetDirectoryName(file);
+                if (!string.IsNullOrEmpty(dir))
+                {
+                    Directory.CreateDirectory(dir);
+                }
+
+                File.WriteAllLines(file, new[]
                 {
                     "# RidgeKey settings",
-                    "# match_threshold: MatchISO score (0-10000) needed to unlock. Vendor sample uses 1400.",
-                    "match_threshold=" + MatchThreshold,
+                    "# match_threshold: MatchISO score (1-10000) needed to unlock; vendor sample uses 1400.",
+                    "match_threshold=" + MatchThreshold.ToString(CultureInfo.InvariantCulture),
+                    "min_quality=" + MinQuality.ToString(CultureInfo.InvariantCulture),
+                    "capture_timeout_seconds=" + CaptureTimeoutSeconds.ToString(CultureInfo.InvariantCulture),
+                    "max_failed_attempts=" + MaxFailedAttempts.ToString(CultureInfo.InvariantCulture),
                     "autostart=" + (AutoStart ? "1" : "0"),
-                    "hotkey_enabled=" + (HotKeyEnabled ? "1" : "0")
+                    "hotkey_enabled=" + (HotKeyEnabled ? "1" : "0"),
+                    "lock_on_resume=" + (LockOnResume ? "1" : "0")
                 });
             }
             catch (Exception ex)
