@@ -185,12 +185,15 @@ Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](d
 - [x] Phase 1: scaffold solution and implement RidgeKey Lock
 - [x] Phase 1: enrollment + DPAPI storage (code + unit tests)
 - [x] Phase 1: lock overlay, hotkey, capture/match loop (code; SDK self-test passes)
-- [x] Phase 1: unlock flow verified on this laptop (2026-12-24: lock, wrong-finger retry, fingerprint unlock, Use Windows lock, single instance)
+- [x] Phase 1: unlock flow verified on this laptop (2026-12-24: lock, wrong-finger retry, fingerprint unlock, Use Windows lock, single instance; tagged `v0.1.0`, source now at `0.2.0`)
+- [x] Phase 1: macOS-style UI refresh (`feat/macos-ui` merged into `main`)
 - [ ] Phase 1: accuracy test + match-threshold calibration (M2) - skipped by owner 2026-12-24; threshold `1400` stays untuned and FAR is unmeasured
 - [ ] Phase 1: scanner unplug/replug test (TC-1.12/1.13) and remaining TC-1.x (key blocking, 5-failure fallback, displays/power, idle) - progress in [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md)
-- [x] Phase 2 M6: verification service `RidgeKey.Service` (x86, named pipes with ACLs, enroll/verify, lockout; code + unit/pipe tests, console host). Not installed; hardware smoke test via `--console` still open
-- [ ] Phase 2 M7: credential provider
-- [ ] Phase 2: registration/uninstall scripts, end-to-end lock-screen test
+- [x] Phase 2 M6: verification service `RidgeKey.Service` (x86, named pipes with ACLs, enroll/verify, lockout; 54 unit/pipe tests, console host). Not installed; hardware smoke test via `--console` still open
+- [x] Phase 2 M7: C++ x64 Credential Provider scaffold created (`src/RidgeKey.CredentialProvider/`, CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}`, ADR-012)
+- [ ] Phase 2 M7: compile & test `RidgeKey.CredentialProvider.dll` (requires MSVC x64 + Windows 11 SDK)
+- [x] Phase 2 M8: `scripts/install.ps1`, `scripts/uninstall.ps1`, and [docs/RECOVERY.md](docs/RECOVERY.md) drafted & `-WhatIf` verified (not installed)
+- [ ] Phase 2 M9: end-to-end lock-screen test and `v1.0.0` release
 
 ## 11. Git Conventions
 
