@@ -29,107 +29,105 @@ namespace RidgeKey.App
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = UiTheme.BackgroundTop;
-            ForeColor = UiTheme.TextPrimary;
-            ClientSize = new Size(540, 566);
+            UiTheme.StyleDialog(this);
+            ClientSize = new Size(560, 640);
             KeyPreview = true;
 
             var title = new Label
             {
                 Text = "Settings",
-                Font = UiTheme.Font(17f, FontStyle.Bold),
+                Font = UiTheme.Semibold(15f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, 18, 480, 36)
+                Bounds = new Rectangle(28, 20, 500, 32)
             };
             Controls.Add(title);
 
             var subtitle = new Label
             {
                 Text = "Changes apply to future locks and verifications.",
-                Font = UiTheme.Font(9.5f),
+                Font = UiTheme.Font(9.75f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, 56, 480, 24)
+                Bounds = new Rectangle(30, 54, 500, 22)
             };
             Controls.Add(subtitle);
 
-            _thresholdBox = MakeNumeric(88, 500, 9000, 100);
+            AddGroupHeading("Matching", 96);
+
+            _thresholdBox = MakeNumeric(130, 500, 9000, 100);
             AddSettingRow(
                 "Match threshold (MatchISO)",
                 "Higher is stricter. Vendor sample uses 1400.",
-                88,
+                126,
                 _thresholdBox);
 
-            _qualityBox = MakeNumeric(146, 20, 100, 1);
+            _qualityBox = MakeNumeric(188, 20, 100, 1);
             AddSettingRow(
                 "Minimum capture quality",
                 "Reads below this value are ignored and not counted as failures.",
-                146,
+                184,
                 _qualityBox);
 
-            _timeoutBox = MakeNumeric(204, 2, 30, 1);
+            _timeoutBox = MakeNumeric(246, 2, 30, 1);
             AddSettingRow(
                 "Capture timeout (seconds)",
                 "How long the scanner waits for a finger per attempt.",
-                204,
+                242,
                 _timeoutBox);
 
-            _attemptsBox = MakeNumeric(262, 1, 20, 1);
+            _attemptsBox = MakeNumeric(304, 1, 20, 1);
             AddSettingRow(
                 "Failed attempts before Windows lock",
                 "After this many unrecognized fingerprints, Windows locks.",
-                262,
+                300,
                 _attemptsBox);
+
+            AddGroupHeading("Hotkey and startup", 372);
 
             _hotkeyCombo = new ComboBox
             {
-                Bounds = new Rectangle(350, 320, 162, 30),
+                Bounds = new Rectangle(372, 406, 160, 28),
                 DropDownStyle = ComboBoxStyle.DropDownList,
+                FlatStyle = FlatStyle.Flat,
                 Font = UiTheme.Font(10f),
-                BackColor = Color.White,
-                ForeColor = Color.FromArgb(15, 23, 42)
+                BackColor = UiTheme.Panel,
+                ForeColor = UiTheme.TextPrimary
             };
             _hotkeyCombo.Items.AddRange(HotKeyCatalog.Options);
             Controls.Add(_hotkeyCombo);
             AddSettingRow(
                 "Global hotkey",
                 "Used to lock. If another app owns it, RidgeKey tries the next option.",
-                314,
+                402,
                 _hotkeyCombo);
 
-            _hotkeyCheck = MakeCheckBox("Enable the global hotkey", 376);
+            _hotkeyCheck = MakeCheckBox("Enable the global hotkey", 466);
             Controls.Add(_hotkeyCheck);
 
-            _resumeCheck = MakeCheckBox("Lock automatically when Windows resumes from sleep", 414);
+            _resumeCheck = MakeCheckBox("Lock automatically when Windows resumes from sleep", 498);
             Controls.Add(_resumeCheck);
 
-            _autostartCheck = MakeCheckBox("Start RidgeKey when I sign in", 452);
+            _autostartCheck = MakeCheckBox("Start RidgeKey when I sign in", 530);
             Controls.Add(_autostartCheck);
 
-            var resetButton = new PillButton
+            Controls.Add(UiTheme.Rule(0, 576, 560));
+
+            var resetButton = new SignButton
             {
                 Text = "Reset Defaults",
-                Bounds = new Rectangle(28, 500, 156, 42),
-                CanvasColor = UiTheme.BackgroundTop,
-                FillColor = UiTheme.DeepNavy,
-                HoverColor = Color.FromArgb(23, 42, 71),
-                BorderColor = UiTheme.SurfaceBorder,
-                TextColor = UiTheme.TextPrimary,
-                Font = UiTheme.Font(9.5f)
+                Kind = SignButtonKind.Secondary,
+                Font = UiTheme.Font(9.75f),
+                Bounds = new Rectangle(28, 590, 132, 36)
             };
             resetButton.Click += OnResetDefaults;
             Controls.Add(resetButton);
 
-            var cancelButton = new PillButton
+            var cancelButton = new SignButton
             {
                 Text = "Cancel",
-                Bounds = new Rectangle(226, 500, 124, 42),
-                CanvasColor = UiTheme.BackgroundTop,
-                FillColor = UiTheme.DeepNavy,
-                HoverColor = Color.FromArgb(23, 42, 71),
-                BorderColor = UiTheme.SurfaceBorder,
-                TextColor = UiTheme.TextPrimary
+                Kind = SignButtonKind.Secondary,
+                Bounds = new Rectangle(300, 590, 110, 36)
             };
             cancelButton.Click += delegate
             {
@@ -138,15 +136,11 @@ namespace RidgeKey.App
             };
             Controls.Add(cancelButton);
 
-            var saveButton = new PillButton
+            var saveButton = new SignButton
             {
                 Text = "Save",
-                Bounds = new Rectangle(362, 500, 150, 42),
-                CanvasColor = UiTheme.BackgroundTop,
-                FillColor = Color.FromArgb(15, 36, 64),
-                HoverColor = Color.FromArgb(23, 55, 93),
-                BorderColor = UiTheme.Accent,
-                TextColor = UiTheme.TextPrimary
+                Kind = SignButtonKind.Primary,
+                Bounds = new Rectangle(422, 590, 110, 36)
             };
             saveButton.Click += OnSave;
             Controls.Add(saveButton);
@@ -159,20 +153,34 @@ namespace RidgeKey.App
         {
             var box = new NumericUpDown
             {
-                Bounds = new Rectangle(350, y, 162, 30),
+                Bounds = new Rectangle(372, y, 160, 28),
                 Minimum = min,
                 Maximum = max,
                 Increment = increment,
                 DecimalPlaces = 0,
                 ThousandsSeparator = false,
                 TextAlign = HorizontalAlignment.Right,
-                Font = UiTheme.Font(11f),
-                BackColor = Color.White,
-                ForeColor = Color.FromArgb(15, 23, 42),
+                Font = UiTheme.Font(10.5f),
+                BackColor = UiTheme.Panel,
+                ForeColor = UiTheme.TextPrimary,
                 BorderStyle = BorderStyle.FixedSingle
             };
             Controls.Add(box);
             return box;
+        }
+
+        private void AddGroupHeading(string text, int y)
+        {
+            var heading = new Label
+            {
+                Text = text,
+                Font = UiTheme.Semibold(10.5f),
+                ForeColor = UiTheme.TextPrimary,
+                BackColor = Color.Transparent,
+                Bounds = new Rectangle(28, y, 300, 22)
+            };
+            Controls.Add(heading);
+            Controls.Add(UiTheme.Rule(28 + 8 + TextRenderer.MeasureText(text, heading.Font).Width, y + 11, 504 - 8 - TextRenderer.MeasureText(text, heading.Font).Width));
         }
 
         private void AddSettingRow(string title, string helper, int y, Control box)
@@ -180,36 +188,45 @@ namespace RidgeKey.App
             var titleLabel = new Label
             {
                 Text = title,
-                Font = UiTheme.Font(10.5f, FontStyle.Bold),
+                Font = UiTheme.Font(10f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, y, 315, 24)
+                Bounds = new Rectangle(28, y, 330, 22)
             };
             Controls.Add(titleLabel);
 
             var helperLabel = new Label
             {
                 Text = helper,
-                Font = UiTheme.Font(8.5f),
+                Font = UiTheme.Font(8.75f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, y + 23, 315, 22)
+                Bounds = new Rectangle(28, y + 22, 330, 32)
             };
             Controls.Add(helperLabel);
+
+            titleLabel.AccessibleName = title;
+            box.AccessibleName = title;
+            box.AccessibleDescription = helper;
         }
 
         private CheckBox MakeCheckBox(string text, int y)
         {
-            return new CheckBox
+            var check = new CheckBox
             {
                 Text = text,
-                Font = UiTheme.Font(10.5f),
+                Font = UiTheme.Font(10f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
                 AutoSize = false,
-                Bounds = new Rectangle(28, y, 484, 28),
-                FlatStyle = FlatStyle.Standard
+                Bounds = new Rectangle(28, y, 504, 26),
+                FlatStyle = FlatStyle.Flat
             };
+            check.FlatAppearance.BorderColor = UiTheme.HairlineStrong;
+            check.FlatAppearance.CheckedBackColor = UiTheme.Panel;
+            check.FlatAppearance.MouseOverBackColor = UiTheme.Ground;
+            check.FlatAppearance.MouseDownBackColor = UiTheme.Ground;
+            return check;
         }
 
         private void LoadValues(AppSettings s)

@@ -1,6 +1,5 @@
 using System;
 using System.Drawing;
-using System.Drawing.Drawing2D;
 using System.Windows.Forms;
 using RidgeKey.Core;
 
@@ -9,6 +8,8 @@ namespace RidgeKey.App
     /// <summary>Lists enrolled fingerprints and lets the user delete any of them.</summary>
     internal sealed class ManageFingerprintsForm : Form
     {
+        private const int RowHeight = 68;
+
         private readonly EnrollmentStore _store;
         private readonly Panel _rowsPanel;
         private readonly Label _emptyLabel;
@@ -24,62 +25,64 @@ namespace RidgeKey.App
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = UiTheme.BackgroundTop;
-            ForeColor = UiTheme.TextPrimary;
-            ClientSize = new Size(500, 390);
+            UiTheme.StyleDialog(this);
+            ClientSize = new Size(520, 404);
+            KeyPreview = true;
 
             var title = new Label
             {
                 Text = "Enrolled fingerprints",
-                Font = UiTheme.Font(16f, FontStyle.Bold),
+                Font = UiTheme.Semibold(15f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, 20, 440, 34)
+                AutoSize = false,
+                Bounds = new Rectangle(28, 22, 464, 32)
             };
             Controls.Add(title);
 
             var subtitle = new Label
             {
                 Text = "Up to " + TemplateStore.MaxFingers + " fingers can be enrolled. Delete one to replace it.",
-                Font = UiTheme.Font(9.5f),
+                Font = UiTheme.Font(9.75f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
-                Bounds = new Rectangle(28, 54, 440, 24)
+                Bounds = new Rectangle(30, 56, 462, 22)
             };
             Controls.Add(subtitle);
 
+            Controls.Add(UiTheme.Rule(28, 94, 464));
+
             _rowsPanel = new Panel
             {
-                Bounds = new Rectangle(24, 86, 452, 222),
-                BackColor = UiTheme.BackgroundTop
+                Bounds = new Rectangle(28, 95, 464, RowHeight * TemplateStore.MaxFingers),
+                BackColor = UiTheme.Ground
             };
             Controls.Add(_rowsPanel);
 
             _emptyLabel = new Label
             {
-                Text = "No fingerprints are enrolled yet.",
-                Font = UiTheme.Font(10.5f),
+                Text = "No fingerprints are enrolled yet.\r\nChoose Enroll Fingerprint… from the tray menu to add one.",
+                Font = UiTheme.Font(10f),
                 ForeColor = UiTheme.TextMuted,
-                BackColor = UiTheme.BackgroundTop,
+                BackColor = UiTheme.Ground,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(24, 140, 452, 60),
+                Bounds = new Rectangle(28, 140, 464, 70),
                 Visible = false
             };
             Controls.Add(_emptyLabel);
             _emptyLabel.BringToFront();
 
-            var closeButton = new PillButton
+            Controls.Add(UiTheme.Rule(0, 336, 520));
+
+            var closeButton = new SignButton
             {
                 Text = "Close",
-                Bounds = new Rectangle(180, 328, 140, 42),
-                CanvasColor = UiTheme.BackgroundTop,
-                FillColor = UiTheme.DeepNavy,
-                HoverColor = Color.FromArgb(23, 42, 71),
-                BorderColor = UiTheme.SurfaceBorder,
-                TextColor = UiTheme.TextPrimary
+                Kind = SignButtonKind.Secondary,
+                Bounds = new Rectangle(372, 352, 120, 36)
             };
             closeButton.Click += delegate { Close(); };
             Controls.Add(closeButton);
+            CancelButton = closeButton;
 
             RefreshRows();
         }
@@ -113,61 +116,57 @@ namespace RidgeKey.App
 
                 var row = new Panel
                 {
-                    Bounds = new Rectangle(0, y, _rowsPanel.Width, 62),
-                    BackColor = UiTheme.Surface
+                    Bounds = new Rectangle(0, y, _rowsPanel.Width, RowHeight),
+                    BackColor = UiTheme.Ground
                 };
                 row.Paint += delegate(object sender, PaintEventArgs e)
                 {
-                    e.Graphics.SmoothingMode = SmoothingMode.AntiAlias;
-                    using (GraphicsPath path = UiTheme.RoundedRect(new RectangleF(0.5f, 0.5f, row.Width - 1f, row.Height - 1f), 12f))
-                    using (var pen = new Pen(UiTheme.SurfaceBorder, 1f))
+                    Graphics g = e.Graphics;
+                    UiTheme.DrawEmblemRing(g, new RectangleF(0, (RowHeight - 40) / 2f, 40, 40), UiTheme.Accent, 0.6f);
+                    using (var pen = new Pen(UiTheme.Hairline, 1f))
                     {
-                        e.Graphics.DrawPath(pen, path);
+                        g.DrawLine(pen, 0, RowHeight - 1, row.Width, RowHeight - 1);
                     }
                 };
 
                 int samples = finger.Templates == null ? 0 : finger.Templates.Count;
                 string created = finger.CreatedUtc == default(DateTime)
                     ? string.Empty
-                    : "  •  added " + finger.CreatedUtc.ToLocalTime().ToString("d MMM yyyy");
+                    : "  ·  added " + finger.CreatedUtc.ToLocalTime().ToString("d MMM yyyy");
 
                 var nameLabel = new Label
                 {
                     Text = label,
-                    Font = UiTheme.Font(11f, FontStyle.Bold),
+                    Font = UiTheme.Semibold(11f),
                     ForeColor = UiTheme.TextPrimary,
-                    BackColor = UiTheme.Surface,
-                    Bounds = new Rectangle(18, 9, 260, 24)
+                    BackColor = UiTheme.Ground,
+                    Bounds = new Rectangle(56, 12, 280, 24)
                 };
                 row.Controls.Add(nameLabel);
 
                 var detailLabel = new Label
                 {
                     Text = samples + " encrypted template samples" + created,
-                    Font = UiTheme.Font(8.5f),
+                    Font = UiTheme.Font(9f),
                     ForeColor = UiTheme.TextMuted,
-                    BackColor = UiTheme.Surface,
-                    Bounds = new Rectangle(18, 32, 300, 22)
+                    BackColor = UiTheme.Ground,
+                    Bounds = new Rectangle(56, 36, 300, 20)
                 };
                 row.Controls.Add(detailLabel);
 
-                var deleteButton = new PillButton
+                var deleteButton = new SignButton
                 {
                     Text = "Delete",
-                    Bounds = new Rectangle(row.Width - 110, 14, 90, 34),
-                    CanvasColor = UiTheme.Surface,
-                    FillColor = Color.FromArgb(48, 26, 36),
-                    HoverColor = Color.FromArgb(74, 35, 48),
-                    BorderColor = Color.FromArgb(150, 82, 82),
-                    TextColor = Color.FromArgb(254, 202, 202),
-                    CornerRadius = 17,
-                    Font = UiTheme.Font(9.5f)
+                    Kind = SignButtonKind.Danger,
+                    AccessibleName = "Delete " + label,
+                    Font = UiTheme.Semibold(9.5f),
+                    Bounds = new Rectangle(row.Width - 92, (RowHeight - 32) / 2, 92, 32)
                 };
                 deleteButton.Click += delegate { DeleteFinger(captured); };
                 row.Controls.Add(deleteButton);
 
                 _rowsPanel.Controls.Add(row);
-                y += 70;
+                y += RowHeight;
             }
 
             _rowsPanel.ResumeLayout();

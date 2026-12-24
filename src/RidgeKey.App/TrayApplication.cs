@@ -60,7 +60,13 @@ namespace RidgeKey.App
 
             _appIcon = LoadAppIcon(out _ownsAppIcon);
 
-            _menu = new ContextMenuStrip();
+            _menu = new ContextMenuStrip
+            {
+                Renderer = new EnamelMenuRenderer(),
+                BackColor = UiTheme.Panel,
+                ForeColor = UiTheme.TextPrimary,
+                ShowImageMargin = false
+            };
             _statusItem = new ToolStripMenuItem("Scanner: checking…") { Enabled = false };
             _lockItem = new ToolStripMenuItem("Lock Now", null, OnLockNow);
             _enrollItem = new ToolStripMenuItem("Enroll Fingerprint…", null, OnEnroll);

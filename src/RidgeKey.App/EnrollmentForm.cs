@@ -25,9 +25,9 @@ namespace RidgeKey.App
         private readonly Label _titleLabel;
         private readonly Label _promptLabel;
         private readonly SampleDots _dots;
-        private readonly Label _statusLabel;
+        private readonly StatusBand _statusLabel;
         private readonly Label _noteLabel;
-        private readonly PillButton _actionButton;
+        private readonly SignButton _actionButton;
 
         private readonly List<byte[]> _samples = new List<byte[]>();
         private CancellationTokenSource _cts;
@@ -53,54 +53,49 @@ namespace RidgeKey.App
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = UiTheme.BackgroundTop;
-            ForeColor = UiTheme.TextPrimary;
-            ClientSize = new Size(580, 560);
+            UiTheme.StyleDialog(this);
+            ClientSize = new Size(580, 536);
             KeyPreview = true;
 
             _panel = new FingerprintPanel
             {
-                BackColor = UiTheme.BackgroundTop,
-                Bounds = new Rectangle(200, 26, 180, 180)
+                Bounds = new Rectangle(220, 28, 140, 140)
             };
             Controls.Add(_panel);
 
             _titleLabel = new Label
             {
                 Text = "Enroll Fingerprint",
-                Font = UiTheme.Font(17f, FontStyle.Bold),
+                Font = UiTheme.Semibold(16f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(24, 216, 532, 36)
+                Bounds = new Rectangle(24, 184, 532, 34)
             };
             Controls.Add(_titleLabel);
 
             _promptLabel = new Label
             {
                 Text = "Place the same finger on the scanner three times.\r\nEach read must meet the quality bar.",
-                Font = UiTheme.Font(10.5f),
+                Font = UiTheme.Font(10f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(40, 256, 500, 48)
+                Bounds = new Rectangle(40, 220, 500, 44)
             };
             Controls.Add(_promptLabel);
 
             _dots = new SampleDots
             {
-                Bounds = new Rectangle(190, 316, 200, 28)
+                Bounds = new Rectangle(170, 280, 240, 30)
             };
             Controls.Add(_dots);
 
-            _statusLabel = new Label
+            _statusLabel = new StatusBand
             {
                 Text = "Starting…",
-                Font = UiTheme.Font(11.5f, FontStyle.Bold),
                 ForeColor = UiTheme.TextPrimary,
-                BackColor = Color.Transparent,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(30, 356, 520, 66)
+                Bounds = new Rectangle(40, 328, 500, 76)
             };
             Controls.Add(_statusLabel);
 
@@ -111,19 +106,17 @@ namespace RidgeKey.App
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(30, 432, 520, 30)
+                Bounds = new Rectangle(30, 414, 520, 26)
             };
             Controls.Add(_noteLabel);
 
-            _actionButton = new PillButton
+            Controls.Add(UiTheme.Rule(0, 460, 580));
+
+            _actionButton = new SignButton
             {
                 Text = "Cancel",
-                Bounds = new Rectangle(205, 486, 170, 42),
-                CanvasColor = UiTheme.BackgroundTop,
-                FillColor = UiTheme.DeepNavy,
-                HoverColor = Color.FromArgb(23, 42, 71),
-                BorderColor = UiTheme.SurfaceBorder,
-                TextColor = UiTheme.TextPrimary
+                Kind = SignButtonKind.Secondary,
+                Bounds = new Rectangle(200, 478, 180, 40)
             };
             _actionButton.Click += OnActionClicked;
             Controls.Add(_actionButton);
@@ -147,6 +140,7 @@ namespace RidgeKey.App
             _closeRequested = false;
             _actionButton.Enabled = true;
             _actionButton.Text = "Cancel";
+            _actionButton.Kind = SignButtonKind.Secondary;
             _panel.Tone = UiTheme.Accent;
             _dots.Completed = 0;
             _dots.Failed = false;
@@ -305,6 +299,7 @@ namespace RidgeKey.App
                     _statusLabel.ForeColor = UiTheme.Success;
                     _statusLabel.Text = "Fingerprint enrolled successfully.\r\nChoose Lock Now from the tray menu or press your RidgeKey hotkey to use it.";
                     _actionButton.Text = "Done";
+                    _actionButton.Kind = SignButtonKind.Primary;
                     _actionButton.Enabled = true;
                 });
                 return;
@@ -376,6 +371,7 @@ namespace RidgeKey.App
             _statusLabel.ForeColor = UiTheme.Danger;
             _statusLabel.Text = message;
             _actionButton.Text = "Try Again";
+            _actionButton.Kind = SignButtonKind.Primary;
             _actionButton.Enabled = true;
         }
 
@@ -513,7 +509,7 @@ namespace RidgeKey.App
         }
     }
 
-    /// <summary>Three small circles showing how many enrollment samples have been accepted.</summary>
+    /// <summary>Three numbered sample cells; filled cyan when accepted, red when the set failed.</summary>
     internal sealed class SampleDots : Control
     {
         private int _completed;
@@ -537,37 +533,49 @@ namespace RidgeKey.App
                 ControlStyles.UserPaint |
                 ControlStyles.AllPaintingInWmPaint |
                 ControlStyles.OptimizedDoubleBuffer |
-                ControlStyles.ResizeRedraw |
-                ControlStyles.SupportsTransparentBackColor,
+                ControlStyles.ResizeRedraw,
                 true);
-            BackColor = Color.Transparent;
+            BackColor = UiTheme.Ground;
+            Font = UiTheme.Semibold(9.5f);
             TabStop = false;
         }
 
         protected override void OnPaint(PaintEventArgs e)
         {
             Graphics g = e.Graphics;
+            g.Clear(BackColor);
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            g.Clear(UiTheme.BackgroundTop);
 
-            const int diameter = 16;
-            const int gap = 24;
-            int total = 3 * diameter + 2 * gap;
+            const int cellW = 64;
+            const int gap = 12;
+            int cellH = Height - 2;
+            int total = 3 * cellW + 2 * gap;
             int startX = (Width - total) / 2;
-            int y = (Height - diameter) / 2;
 
             for (int i = 0; i < 3; i++)
             {
-                var rect = new Rectangle(startX + i * (diameter + gap), y, diameter, diameter);
+                var rect = new RectangleF(startX + i * (cellW + gap) + 0.5f, 0.5f, cellW - 1f, cellH);
                 bool filled = i < _completed;
+                bool current = !filled && i == _completed && !_failed;
                 Color fill = _failed && filled ? UiTheme.Danger : UiTheme.Accent;
-                using (var brush = new SolidBrush(filled ? fill : UiTheme.DeepNavy))
-                using (var pen = new Pen(filled ? fill : UiTheme.SurfaceBorder, 1.6f))
+                using (GraphicsPath path = UiTheme.RoundedRect(rect, UiTheme.CornerRadius))
+                using (var brush = new SolidBrush(filled ? fill : UiTheme.Ground))
+                using (var pen = new Pen(filled ? fill : (current ? UiTheme.TextMuted : UiTheme.Hairline), 1f))
                 {
-                    g.FillEllipse(brush, rect);
-                    g.DrawEllipse(pen, rect);
+                    g.FillPath(brush, path);
+                    g.DrawPath(pen, path);
                 }
+
+                TextRenderer.DrawText(
+                    g,
+                    (i + 1).ToString(),
+                    Font,
+                    Rectangle.Round(rect),
+                    filled ? UiTheme.Ink : (current ? UiTheme.TextPrimary : UiTheme.TextFaint),
+                    TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter | TextFormatFlags.NoPadding);
             }
+
+            AccessibleName = _completed + " of 3 samples captured";
         }
     }
 }

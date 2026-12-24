@@ -22,8 +22,8 @@ namespace RidgeKey.App
         private readonly FingerprintPanel _panel;
         private readonly Label _titleLabel;
         private readonly Label _promptLabel;
-        private readonly Label _statusLabel;
-        private readonly PillButton _cancelButton;
+        private readonly StatusBand _statusLabel;
+        private readonly SignButton _cancelButton;
 
         private CancellationTokenSource _cts;
         private Task _task;
@@ -47,60 +47,53 @@ namespace RidgeKey.App
             MinimizeBox = false;
             ShowInTaskbar = false;
             TopMost = true;
-            BackColor = UiTheme.BackgroundTop;
-            ForeColor = UiTheme.TextPrimary;
-            ClientSize = new Size(560, 500);
+            UiTheme.StyleDialog(this);
+            ClientSize = new Size(560, 448);
             KeyPreview = true;
 
             _panel = new FingerprintPanel
             {
-                BackColor = UiTheme.BackgroundTop,
-                Bounds = new Rectangle(190, 32, 180, 180)
+                Bounds = new Rectangle(210, 28, 140, 140)
             };
             Controls.Add(_panel);
 
             _titleLabel = new Label
             {
                 Text = title ?? "Verify fingerprint",
-                Font = UiTheme.Font(17f, FontStyle.Bold),
+                Font = UiTheme.Semibold(16f),
                 ForeColor = UiTheme.TextPrimary,
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(24, 226, 512, 36)
+                Bounds = new Rectangle(24, 184, 512, 34)
             };
             Controls.Add(_titleLabel);
 
             _promptLabel = new Label
             {
                 Text = prompt ?? "Place an enrolled finger on the scanner to continue.",
-                Font = UiTheme.Font(10.5f),
+                Font = UiTheme.Font(10f),
                 ForeColor = UiTheme.TextMuted,
                 BackColor = Color.Transparent,
                 TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(40, 264, 480, 44)
+                Bounds = new Rectangle(40, 220, 480, 44)
             };
             Controls.Add(_promptLabel);
 
-            _statusLabel = new Label
+            _statusLabel = new StatusBand
             {
                 Text = "Place your finger on the scanner",
-                Font = UiTheme.Font(12f, FontStyle.Bold),
-                ForeColor = UiTheme.Accent,
-                BackColor = Color.Transparent,
-                TextAlign = ContentAlignment.MiddleCenter,
-                Bounds = new Rectangle(24, 316, 512, 54)
+                ForeColor = UiTheme.TextPrimary,
+                Bounds = new Rectangle(40, 280, 480, 64)
             };
             Controls.Add(_statusLabel);
 
-            _cancelButton = new PillButton
+            Controls.Add(UiTheme.Rule(0, 372, 560));
+
+            _cancelButton = new SignButton
             {
                 Text = "Cancel",
-                Bounds = new Rectangle(205, 420, 150, 42),
-                CanvasColor = UiTheme.BackgroundTop,
-                FillColor = UiTheme.DeepNavy,
-                HoverColor = Color.FromArgb(23, 42, 71),
-                BorderColor = UiTheme.SurfaceBorder,
-                TextColor = UiTheme.TextPrimary
+                Kind = SignButtonKind.Secondary,
+                Bounds = new Rectangle(200, 390, 160, 40)
             };
             _cancelButton.Click += OnCancelClicked;
             Controls.Add(_cancelButton);

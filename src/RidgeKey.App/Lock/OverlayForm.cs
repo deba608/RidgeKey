@@ -7,14 +7,6 @@ using System.Windows.Forms;
 
 namespace RidgeKey.App
 {
-    internal enum StatusTone
-    {
-        Normal,
-        Warning,
-        Error,
-        Success
-    }
-
     /// <summary>
     /// Borderless topmost lock screen shown on one monitor. The primary instance handles focus
     /// and owns the "Use Windows lock" action; every instance covers its full screen bounds.
@@ -26,7 +18,7 @@ namespace RidgeKey.App
 
         private readonly bool _primary;
         private readonly Timer _timer;
-        private readonly PillButton _windowsLockButton;
+        private readonly SignButton _windowsLockButton;
 
         private Font _clockFont;
         private Font _dateFont;
@@ -35,6 +27,7 @@ namespace RidgeKey.App
         private Font _captionFont;
         private Font _noteFont;
         private Font _tagFont;
+        private Font _bandBodyFont;
 
         private float _scale = 1f;
         private string _clockText = string.Empty;
@@ -62,24 +55,19 @@ namespace RidgeKey.App
             AutoScaleMode = AutoScaleMode.None;
             TopMost = true;
             KeyPreview = true;
-            BackColor = UiTheme.BackgroundTop;
+            BackColor = UiTheme.Ground;
             ForeColor = UiTheme.TextPrimary;
             Text = "RidgeKey Lock";
             Padding = Padding.Empty;
 
             // Create child controls before setting Bounds: the resize fires OnResize -> LayoutControls.
-            _windowsLockButton = new PillButton
+            _windowsLockButton = new SignButton
             {
                 Name = "WindowsLockButton",
                 Text = "Use Windows lock",
                 AccessibleName = "Use Windows lock",
                 AccessibleDescription = "Locks Windows and closes the RidgeKey overlay.",
-                CanvasColor = UiTheme.DeepNavy,
-                FillColor = Color.FromArgb(15, 36, 64),
-                HoverColor = Color.FromArgb(23, 55, 93),
-                BorderColor = Color.FromArgb(69, 108, 157),
-                TextColor = UiTheme.TextPrimary,
-                CornerRadius = 20
+                Kind = SignButtonKind.Secondary
             };
             _windowsLockButton.Click += delegate
             {
@@ -212,7 +200,7 @@ namespace RidgeKey.App
 
         private void DisposeFonts()
         {
-            var fonts = new[] { _clockFont, _dateFont, _brandFont, _statusFont, _captionFont, _noteFont, _tagFont };
+            var fonts = new[] { _clockFont, _dateFont, _brandFont, _statusFont, _captionFont, _noteFont, _tagFont, _bandBodyFont };
             foreach (Font font in fonts)
             {
                 if (font != null)
@@ -232,13 +220,23 @@ namespace RidgeKey.App
             float s = Math.Max(0.55f, Math.Min(ClientSize.Width / 1440f, ClientSize.Height / 900f));
             _scale = s;
             DisposeFonts();
-            _clockFont = new Font("Segoe UI Light", 92f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            _clockFont = new Font("Segoe UI Light", 128f * s, FontStyle.Regular, GraphicsUnit.Pixel);
             _dateFont = new Font("Segoe UI", 19f * s, FontStyle.Regular, GraphicsUnit.Pixel);
             _brandFont = new Font("Segoe UI Semibold", 19f * s, FontStyle.Regular, GraphicsUnit.Pixel);
-            _statusFont = new Font("Segoe UI Semibold", 26f * s, FontStyle.Regular, GraphicsUnit.Pixel);
-            _captionFont = new Font("Segoe UI", 14.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
-            _noteFont = new Font("Segoe UI", 12.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            _statusFont = new Font("Segoe UI Semibold", 25f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            _bandBodyFont = new Font("Segoe UI", 16f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            _captionFont = new Font("Segoe UI", 15f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            _noteFont = new Font("Segoe UI", 13f * s, FontStyle.Regular, GraphicsUnit.Pixel);
             _tagFont = new Font("Segoe UI Semibold", 12.5f * s, FontStyle.Regular, GraphicsUnit.Pixel);
+            if (_windowsLockButton != null)
+            {
+                Font old = _windowsLockButton.Font;
+                _windowsLockButton.Font = new Font("Segoe UI Semibold", Math.Max(12f, 16f * s), FontStyle.Regular, GraphicsUnit.Pixel);
+                if (old != null)
+                {
+                    old.Dispose();
+                }
+            }
         }
 
         private void LayoutControls()
@@ -249,8 +247,8 @@ namespace RidgeKey.App
             }
 
             float s = _scale;
-            int bw = (int)Math.Round(214f * s);
-            int bh = (int)Math.Round(44f * s);
+            int bw = (int)Math.Round(232f * s);
+            int bh = (int)Math.Round(46f * s);
             if (bw < 170)
             {
                 bw = 170;
@@ -267,9 +265,8 @@ namespace RidgeKey.App
             }
 
             int x = (ClientSize.Width - bw) / 2;
-            int y = (int)Math.Round(ClientSize.Height - 102f * s);
+            int y = (int)Math.Round(ClientSize.Height - 76f * s - bh);
             _windowsLockButton.Bounds = new Rectangle(x, y, bw, bh);
-            _windowsLockButton.CornerRadius = Math.Max(14, bh / 2);
         }
 
         private void OnTimerTick(object sender, EventArgs e)
@@ -325,21 +322,6 @@ namespace RidgeKey.App
             _dateText = now.ToString("dddd, d MMMM yyyy", CultureInfo.CurrentCulture);
         }
 
-        private Color ToneColor(StatusTone tone)
-        {
-            switch (tone)
-            {
-                case StatusTone.Warning:
-                    return UiTheme.Warning;
-                case StatusTone.Error:
-                    return UiTheme.Danger;
-                case StatusTone.Success:
-                    return UiTheme.Success;
-                default:
-                    return UiTheme.TextPrimary;
-            }
-        }
-
         protected override void OnPaint(PaintEventArgs e)
         {
             base.OnPaint(e);
@@ -355,31 +337,9 @@ namespace RidgeKey.App
             }
 
             float s = _scale;
-            using (var bg = new LinearGradientBrush(
-                new Rectangle(0, 0, w, h),
-                UiTheme.BackgroundTop,
-                UiTheme.BackgroundBottom,
-                90f))
-            {
-                g.FillRectangle(bg, 0, 0, w, h);
-            }
-
-            // Soft ambient glow behind the sensor area.
+            g.Clear(UiTheme.Ground);
             float centerX = w / 2f;
-            float fgSize = 166f * s;
-            float fgCenterY = h * 0.425f;
-            using (var glowPath = new GraphicsPath())
-            {
-                float gr = fgSize * 1.15f;
-                glowPath.AddEllipse(centerX - gr, fgCenterY - gr, gr * 2f, gr * 2f);
-                using (var glow = new PathGradientBrush(glowPath))
-                {
-                    Color accent = ToneAccent();
-                    glow.CenterColor = Color.FromArgb(32, accent);
-                    glow.SurroundColors = new[] { Color.FromArgb(0, accent) };
-                    g.FillEllipse(glow, centerX - gr, fgCenterY - gr, gr * 2f, gr * 2f);
-                }
-            }
+            Color tone = UiTheme.LampColor(_tone);
 
             using (var center = new StringFormat())
             {
@@ -388,87 +348,75 @@ namespace RidgeKey.App
                 center.Trimming = StringTrimming.EllipsisCharacter;
                 center.FormatFlags = StringFormatFlags.NoWrap;
 
-                // Brand mark (top-left).
-                float margin = 42f * s;
-                var mark = new RectangleF(margin, margin - 2f * s, 32f * s, 32f * s);
-                UiTheme.DrawFingerprint(g, mark, UiTheme.Accent, Math.Max(1.5f, 2.3f * s));
+                // Header: logo tile + wordmark (left), lamp + LOCKED (right), hairline rule below.
+                float margin = 44f * s;
+                float tile = 30f * s;
+                UiTheme.DrawLogoTile(g, new RectangleF(margin, margin, tile, tile));
                 using (var brandBrush = new SolidBrush(UiTheme.TextPrimary))
+                using (var left = new StringFormat { LineAlignment = StringAlignment.Center })
                 {
-                    g.DrawString("RidgeKey", _brandFont, brandBrush, margin + 42f * s, margin + 3f * s);
+                    g.DrawString("RidgeKey", _brandFont, brandBrush, new RectangleF(margin + tile + 12f * s, margin, 300f * s, tile), left);
                 }
 
-                // Locked tag (top-right).
                 string tag = "LOCKED";
                 SizeF tagSize = g.MeasureString(tag, _tagFont);
-                float tagPadX = 12f * s;
-                float tagPadY = 6f * s;
-                var tagRect = new RectangleF(
-                    w - margin - tagSize.Width - tagPadX * 2f,
-                    margin,
-                    tagSize.Width + tagPadX * 2f,
-                    tagSize.Height + tagPadY * 2f);
-                using (GraphicsPath tagPath = UiTheme.RoundedRect(tagRect, tagRect.Height / 2f))
-                using (var tagFill = new SolidBrush(Color.FromArgb(26, 60, 95)))
-                using (var tagPen = new Pen(Color.FromArgb(150, 51, 102, 148), 1.2f * s))
-                using (var tagBrush = new SolidBrush(UiTheme.AccentBright))
+                float tagRight = w - margin;
+                using (var tagBrush = new SolidBrush(UiTheme.TextMuted))
+                using (var right = new StringFormat { Alignment = StringAlignment.Far, LineAlignment = StringAlignment.Center })
                 {
-                    g.FillPath(tagFill, tagPath);
-                    g.DrawPath(tagPen, tagPath);
-                    g.DrawString(tag, _tagFont, tagBrush, tagRect, center);
+                    g.DrawString(tag, _tagFont, tagBrush, new RectangleF(tagRight - 200f * s, margin, 200f * s, tile), right);
+                }
+
+                float lampD = 10f * s;
+                using (var lamp = new SolidBrush(UiTheme.Accent))
+                {
+                    g.FillEllipse(lamp, tagRight - tagSize.Width - 6f * s - lampD, margin + (tile - lampD) / 2f, lampD, lampD);
+                }
+
+                float ruleY = (float)Math.Round(margin + tile + 18f * s) + 0.5f;
+                using (var rule = new Pen(UiTheme.Hairline, 1f))
+                {
+                    g.DrawLine(rule, margin, ruleY, w - margin, ruleY);
                 }
 
                 // Clock and date.
-                var clockRect = new RectangleF(0, h * 0.095f, w, 112f * s);
+                float clockTop = ruleY + 18f * s;
+                var clockRect = new RectangleF(0, clockTop, w, 150f * s);
                 using (var clockBrush = new SolidBrush(UiTheme.TextPrimary))
                 {
                     g.DrawString(_clockText, _clockFont, clockBrush, clockRect, center);
                 }
 
-                var dateRect = new RectangleF(0, h * 0.095f + 106f * s, w, 32f * s);
+                var dateRect = new RectangleF(0, clockRect.Bottom - 4f * s, w, 30f * s);
                 using (var dateBrush = new SolidBrush(UiTheme.TextMuted))
                 {
                     g.DrawString(_dateText, _dateFont, dateBrush, dateRect, center);
                 }
 
-                // Fingerprint emblem.
-                var fgRect = new RectangleF(centerX - fgSize / 2f, fgCenterY - fgSize / 2f, fgSize, fgSize);
-                UiTheme.DrawFingerprint(g, fgRect, ToneAccent(), Math.Max(2f, 5f * s));
+                // Emblem in its lamp ring.
+                float ringSize = 200f * s;
+                float ringTop = dateRect.Bottom + 34f * s;
+                UiTheme.DrawEmblemRing(g, new RectangleF(centerX - ringSize / 2f, ringTop, ringSize, ringSize), tone, s);
 
-                // Main status line.
-                var statusRect = new RectangleF(w * 0.08f, h * 0.585f, w * 0.84f, 48f * s);
-                using (var statusBrush = new SolidBrush(ToneColor(_tone)))
-                {
-                    g.DrawString(_status, _statusFont, statusBrush, statusRect, center);
-                }
+                // Status sign band (the signature): aspect ground, lamp, message, attempt counter.
+                float bandW = Math.Min(700f * s, w * 0.86f);
+                float bandH = 74f * s;
+                var band = new RectangleF(centerX - bandW / 2f, ringTop + ringSize + 36f * s, bandW, bandH);
+                UiTheme.DrawStatusBand(g, band, _status, _tone, _statusFont, _bandBodyFont, s);
 
                 // Supporting caption.
-                var captionRect = new RectangleF(w * 0.1f, h * 0.585f + 47f * s, w * 0.8f, 30f * s);
+                var captionRect = new RectangleF(w * 0.1f, band.Bottom + 14f * s, w * 0.8f, 28f * s);
                 using (var captionBrush = new SolidBrush(UiTheme.TextMuted))
                 {
                     g.DrawString("Your fingerprint templates are encrypted for this Windows user.", _captionFont, captionBrush, captionRect, center);
                 }
 
                 // Bottom note.
-                var noteRect = new RectangleF(0, h - 34f * s, w, 24f * s);
-                using (var noteBrush = new SolidBrush(Color.FromArgb(135, 148, 163, 184)))
+                var noteRect = new RectangleF(0, h - 52f * s, w, 26f * s);
+                using (var noteBrush = new SolidBrush(UiTheme.TextFaint))
                 {
                     g.DrawString("Ctrl+Alt+Del always opens Windows security", _noteFont, noteBrush, noteRect, center);
                 }
-            }
-        }
-
-        private Color ToneAccent()
-        {
-            switch (_tone)
-            {
-                case StatusTone.Warning:
-                    return UiTheme.Warning;
-                case StatusTone.Error:
-                    return UiTheme.Danger;
-                case StatusTone.Success:
-                    return UiTheme.Success;
-                default:
-                    return UiTheme.Accent;
             }
         }
     }
