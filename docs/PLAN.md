@@ -6,7 +6,8 @@
 > skipped by owner decision on 2026-12-24 (`1400` remains untuned). Pending: scanner replug test
 > and remaining Phase 1 test cases. Phase 2 started before those were closed (owner decision):
 > M6 `RidgeKey.Service` is built and unit-tested (console host only; not installed, and the
-> enroll/verify-over-IPC hardware smoke test is still open). Last updated: 2026-12-24.
+> enroll/verify-over-IPC hardware smoke test is still open). M7 is written but not built with MSVC
+> or run in the real lock screen, and M8 still lacks the setup tool, so M9 has not started. Last updated: 2026-12-24.
 
 ## 1. Goal
 
@@ -63,7 +64,9 @@ smoke test of enroll and verify over the pipe with the console host
 
 M8 status (2026-12-24): `scripts/install.ps1`, `scripts/uninstall.ps1`, and
 [RECOVERY.md](RECOVERY.md) drafted and dry-run verified with `-WhatIf`. Not executed on the
-laptop yet; Credential Provider registration activates once M7 provides the compiled DLL.
+laptop yet. Open: `RidgeKey.Setup.exe`, a real install and uninstall, and the Safe Mode recovery test.
+Known issue: `install.ps1` run from Windows PowerShell 5.1 registers the service path without
+quotes; use PowerShell 7 until that is fixed.
 
 M7 status (2026-12-24): the provider in `src/RidgeKey.CredentialProvider/` (ADR-012, ADR-013)
 compiles with MinGW g++ and passes 11 native tests against a fake LogonUI and a fake service

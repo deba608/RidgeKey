@@ -102,6 +102,17 @@ with `--resume` (e.g. `dotnet run --project tools\RidgeKey.Calibrate -c Release 
 --genuine 50 --impostor 200`). The Phase 1 run record lives in
 [test-runs/2026-12-24-phase1.md](test-runs/2026-12-24-phase1.md).
 
+### Credential provider tests (Phase 2, M7)
+
+```powershell
+.\scripts\test-provider.ps1
+```
+
+Builds the provider with MinGW-w64 g++ (MSYS2 UCRT64) and runs it against a fake LogonUI and a fake
+service. It needs no Visual Studio, administrator rights or scanner, and registers nothing. The
+release DLL must be built with MSVC (see the
+[provider README](../src/RidgeKey.CredentialProvider/README.md)).
+
 ### Verification service console host (Phase 2, M6)
 
 Never install or register `RidgeKey.Service` on this laptop for a smoke test: use the console
@@ -149,7 +160,8 @@ reset, stop the host and delete `%LOCALAPPDATA%\RidgeKey\service-dev\`.
 
 - Hyper-V Windows 11 VM with a local account that has a password.
 - Take a checkpoint **before** every provider install.
-- Use the mock service build (`-p:UseMockDevice=true`) inside the VM.
+- Use a mock service inside the VM. It is not written yet. It must be installed as
+  `RidgeKeyService`, because the provider refuses any other pipe server (ADR-013).
 
 ## 8. Troubleshooting
 

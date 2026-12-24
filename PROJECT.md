@@ -190,9 +190,10 @@ Detailed milestones (M0–M9), schedule and definition of done: [docs/PLAN.md](d
 - [ ] Phase 1: accuracy test + match-threshold calibration (M2) - skipped by owner 2026-12-24; threshold `1400` stays untuned and FAR is unmeasured
 - [ ] Phase 1: scanner unplug/replug test (TC-1.12/1.13) and remaining TC-1.x (key blocking, 5-failure fallback, displays/power, idle) - progress in [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md)
 - [x] Phase 2 M6: verification service `RidgeKey.Service` (x86, named pipes with ACLs, enroll/verify, lockout; 54 unit/pipe tests, console host). Not installed; hardware smoke test via `--console` still open
-- [x] Phase 2 M7: C++ x64 Credential Provider scaffold created (`src/RidgeKey.CredentialProvider/`, CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}`, ADR-012)
-- [ ] Phase 2 M7: compile & test `RidgeKey.CredentialProvider.dll` (requires MSVC x64 + Windows 11 SDK)
+- [x] Phase 2 M7: C++ x64 Credential Provider written (`src/RidgeKey.CredentialProvider/`, CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}`, ADR-012, ADR-013); 11 native tests pass with a fake LogonUI and service
+- [ ] Phase 2 M7: MSVC build (requires MSVC x64 + Windows 11 SDK), tile image, and VM test with the real LogonUI
 - [x] Phase 2 M8: `scripts/install.ps1`, `scripts/uninstall.ps1`, and [docs/RECOVERY.md](docs/RECOVERY.md) drafted & `-WhatIf` verified (not installed)
+- [ ] Phase 2 M8: `RidgeKey.Setup.exe` (password check and storage, not written yet), real install/uninstall, and Safe Mode recovery test
 - [ ] Phase 2 M9: end-to-end lock-screen test and `v1.0.0` release
 
 ## 11. Git Conventions
