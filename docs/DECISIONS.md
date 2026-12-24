@@ -164,6 +164,19 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
   admin already owns the machine (SECURITY.md T7). Persisting the lockout can be added later if
   needed.
 
+## ADR-012: Credential Provider CLSID and scaffold (M7)
+
+- **Status:** Accepted (M7, 2026-12-24)
+- **Context:** `LogonUI.exe` identifies third-party Credential Providers by a fixed COM CLSID
+  registered under `HKCR\CLSID\{CLSID}` and `Credential Providers\{CLSID}` (PHASE2-DESIGN.md §7).
+- **Decision:** Use CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}` for
+  `RidgeKey.CredentialProvider.dll` (`src/RidgeKey.CredentialProvider/`). Implement
+  `ICredentialProvider`, `ICredentialProviderCredential2`, and `ICredentialProviderSetUserArray`,
+  communicating with `RidgeKeyService` over `\\.\pipe\RidgeKey.Verify` using ADR-008 framing.
+  Use static CRT (`/MT`) to avoid VC++ runtime DLL dependencies inside `LogonUI.exe`.
+- **Consequences:** Resolves Q6. Compilation requires installing MSVC x64 build tools and the
+  Windows 11 SDK.
+
 ## Open Questions
 
 | # | Question | Decide by |
@@ -173,4 +186,4 @@ Format: context → decision → consequences. Status: Proposed, Accepted, Super
 | Q3 | Does the SDK work on `net10.0-windows` x86 (would supersede ADR-001)? | M1 |
 | Q4 | Microsoft account or local account for this laptop's Phase 2 credential | Before M7 |
 | Q5 | Code-sign the provider DLL (self-signed cert) or not | M8 |
-| Q6 | Credential provider CLSID | M7 |
+| Q6 | ~~Credential provider CLSID~~ → `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}` (ADR-012) | M7 |

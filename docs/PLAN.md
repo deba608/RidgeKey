@@ -63,7 +63,12 @@ smoke test of enroll and verify over the pipe with the console host
 
 M8 status (2026-12-24): `scripts/install.ps1`, `scripts/uninstall.ps1`, and
 [RECOVERY.md](RECOVERY.md) drafted and dry-run verified with `-WhatIf`. Not executed on the
-laptop yet; Credential Provider registration activates once M7 provides the DLL and CLSID.
+laptop yet; Credential Provider registration activates once M7 provides the compiled DLL.
+
+M7 status (2026-12-24): C++ COM scaffold created in `src/RidgeKey.CredentialProvider/` with
+CLSID `{48D1F75E-9B8F-4FBA-BEF3-982D357E6D38}` (ADR-012), matching ADR-008 pipe framing.
+**Not compiled yet** — this laptop is missing MSVC x64 `cl.exe` and the Windows 10/11 SDK
+headers (`credentialprovider.h`).
 
 ## 5. Work Breakdown
 
