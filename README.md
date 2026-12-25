@@ -63,6 +63,7 @@ dotnet build RidgeKey.sln -c Release
 3. Touch the enrolled finger to the scanner to unlock.
 
 Full setup and troubleshooting: [docs/DEV-SETUP.md](docs/DEV-SETUP.md).
+**Mantra MFS100 driver installer + complete install guide (RidgeKey + Mantra, both):** [setup/mantra-mfs100/README.md](setup/mantra-mfs100/README.md).
 
 | Switch | Effect |
 |---|---|
@@ -105,3 +106,4 @@ To reset, exit RidgeKey and delete `%LOCALAPPDATA%\RidgeKey\`.
 RidgeKey is an independent project and is not affiliated with or endorsed by Mantra Softech.
 Mantra, MFS100 and the MFS100 SDK belong to their respective owners and are subject to their
 own license terms.
+
