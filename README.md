@@ -13,7 +13,7 @@
   <img alt="Version: 0.2.0" src="https://img.shields.io/badge/version-0.2.0-0EA5E9">
   <img alt="Platform: Windows 10/11" src="https://img.shields.io/badge/platform-Windows%2010%2F11-0D1B2E">
   <img alt=".NET Framework 4.8 x86" src="https://img.shields.io/badge/.NET%20Framework-4.8%20x86-512BD4">
-  <img alt="Status: Phase 2 in progress" src="https://img.shields.io/badge/status-Phase%202%20in%20progress-34D399">
+  <img alt="Status: pre-release" src="https://img.shields.io/badge/status-pre--release-34D399">
 </p>
 
 RidgeKey is a small Windows tray app that puts a full-screen lock overlay over every monitor
@@ -55,7 +55,6 @@ install folder (`C:\Program Files\Mantra\MFS100\Driver\MFS100Test`); override wi
 git clone https://github.com/deba608/RidgeKey.git
 cd RidgeKey
 dotnet build RidgeKey.sln -c Release
-dotnet test
 .\src\RidgeKey.App\bin\Release\net48\RidgeKey.exe
 ```
 
@@ -71,48 +70,11 @@ Full setup and troubleshooting: [docs/DEV-SETUP.md](docs/DEV-SETUP.md).
 | `--self-test` | Headless scanner check: exit `0` connected, `2` not connected, `3` error |
 
 Tune the match threshold for your scanner and fingers with the calibration tool (exit RidgeKey
-first): `dotnet run --project tools\RidgeKey.Calibrate`. See
-[docs/TEST-PLAN.md](docs/TEST-PLAN.md) §2.
-
-## Project status
-
-- [x] Planning and design docs
-- [x] Phase 1 — RidgeKey Lock: tray app, enrollment, encrypted store, lock overlay, keyboard hook, settings
-- [x] Phase 1 — end-to-end fingerprint lock/unlock verified on hardware (MFS100, 2026-12-24; tagged [`v0.1.0`](https://github.com/deba608/RidgeKey/releases/tag/v0.1.0))
-- [x] Phase 1 — macOS-style UI refresh (`feat/macos-ui` merged into `main`)
-- [ ] Phase 1 — scanner unplug/replug test while locked (needs hands-on test)
-- [ ] Phase 1 — accuracy test and match-threshold calibration (M2) — **skipped by owner** on 2026-12-24; default `1400` remains untuned (calibration tool available)
-- [ ] Phase 1 — remaining acceptance cases (scanner unplug/replug, key blocking, 5-failure lockout, displays/power, idle) — see [test record](docs/test-runs/2026-12-24-phase1.md)
-- [x] Phase 2 (M6) — `RidgeKey.Service` built and unit-tested (54 tests; console host only, not installed)
-- [ ] Phase 2 (M6) — enroll/verify hardware smoke test over the named pipe
-- [x] Phase 2 (M7) — C++ x64 Credential Provider written and tested against a fake lock screen and service (11 native tests; ADR-012, ADR-013)
-- [ ] Phase 2 (M7) — MSVC build (needs MSVC x64 + Windows 11 SDK), tile image, and test on a real lock screen in a VM
-- [x] Phase 2 (M8) — `scripts/install.ps1`, `scripts/uninstall.ps1`, and [docs/RECOVERY.md](docs/RECOVERY.md) drafted & `-WhatIf` verified (not installed)
-- [x] Phase 2 (M8) — `RidgeKey.Setup.exe` adds a sign-in fingerprint and checks and stores the Windows password (tested with a fake scanner; not used with the installed service yet)
-- [ ] Phase 2 (M8) — real install/uninstall and Safe Mode recovery test in a VM
-- [ ] Phase 2 (M9) — end-to-end lock-screen test and `v1.0.0` release
-
-Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
-
-## Phase 2 scripts (preview)
-
-`scripts/install.ps1` and `scripts/uninstall.ps1` manage `RidgeKeyService`, `RidgeKey.Setup.exe` and
-`RidgeKey.CredentialProvider.dll`. You can preview actions safely without Administrator rights:
-
-```powershell
-.\scripts\install.ps1 -WhatIf
-.\scripts\uninstall.ps1 -WhatIf
-```
-
-> **Not ready to install.** The provider has never run in the real Windows lock screen, and the
-> service and setup tool have never been installed.
-
-Always review [docs/RECOVERY.md](docs/RECOVERY.md) (Safe Mode rollback) and test in a VM before
-registering a Credential Provider on your primary machine.
+first): `dotnet run --project tools\RidgeKey.Calibrate`.
 
 ## Security
 
-Phase 1 is a **privacy / quick-lock overlay, not a security boundary**: `Ctrl+Alt+Del` always
+The tray-app lock is a **privacy / quick-lock overlay, not a security boundary**: `Ctrl+Alt+Del` always
 reaches Windows security, and ending the process removes the overlay. Use `Win+L` when you need
 the real Windows lock. The MFS100 has no liveness detection. Threat model and limitations:
 [docs/SECURITY.md](docs/SECURITY.md).
@@ -131,17 +93,10 @@ To reset, exit RidgeKey and delete `%LOCALAPPDATA%\RidgeKey\`.
 
 | Document | Contents |
 |---|---|
-| [PROJECT.md](PROJECT.md) | Hardware IDs, installed software, SDK surface, architecture |
 | [docs/UI-GUIDE.md](docs/UI-GUIDE.md) | Logo, UX principles, tray menu, overlay, dialogs, settings, messages |
-| [docs/PLAN.md](docs/PLAN.md) | Scope, milestones, schedule |
-| [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md) | Functional and non-functional requirements |
-| [docs/PHASE1-DESIGN.md](docs/PHASE1-DESIGN.md) / [docs/PHASE2-DESIGN.md](docs/PHASE2-DESIGN.md) | Component designs |
-| [docs/RECOVERY.md](docs/RECOVERY.md) | Phase 2 uninstall & Safe Mode recovery guide |
-| [src/RidgeKey.CredentialProvider/README.md](src/RidgeKey.CredentialProvider/README.md) | M7 C++ Credential Provider build & install notes |
+| [docs/RECOVERY.md](docs/RECOVERY.md) | Uninstall & Safe Mode recovery guide |
 | [docs/SECURITY.md](docs/SECURITY.md) | Threat model |
-| [docs/TEST-PLAN.md](docs/TEST-PLAN.md) | Test cases and exit criteria |
-| [docs/test-runs/2026-12-24-phase1.md](docs/test-runs/2026-12-24-phase1.md) | Phase 1 run record: passed and pending cases, calibration log |
-| [docs/DECISIONS.md](docs/DECISIONS.md) | Architecture decision records |
+| [docs/DEV-SETUP.md](docs/DEV-SETUP.md) | Build environment and troubleshooting |
 
 ## License
 
