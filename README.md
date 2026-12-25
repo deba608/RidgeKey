@@ -19,7 +19,8 @@
 RidgeKey is a small Windows tray app that puts a full-screen lock overlay over every monitor
 and removes it when you touch an enrolled finger to a **Mantra MFS100** optical scanner.
 Fingerprint templates never leave your machine: they are encrypted with Windows DPAPI for your
-user account. No Windows password is stored.
+user account. The Windows password used for Credential Provider sign-in is stored with DPAPI
+encryption and can be removed at any time.
 
 ## Features
 
@@ -95,7 +96,7 @@ Roadmap and milestones: [docs/PLAN.md](docs/PLAN.md).
 
 ## Phase 2 scripts (preview)
 
-`scripts/install.ps1` and `scripts/uninstall.ps1` manage `RidgeKeyService`, `RidgeKey.Setup.exe` and (once M7 is built)
+`scripts/install.ps1` and `scripts/uninstall.ps1` manage `RidgeKeyService`, `RidgeKey.Setup.exe` and
 `RidgeKey.CredentialProvider.dll`. You can preview actions safely without Administrator rights:
 
 ```powershell
